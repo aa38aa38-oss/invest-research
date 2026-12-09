@@ -53,3 +53,9 @@ th{font-size:25px;font-weight:700;text-align:left;color:var(--muted);padding:12p
 td{padding:9px 16px;border-bottom:1px solid var(--line);vertical-align:top;}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;}
 .num-strip{display:flex;gap:24px;}
+section{position:relative;}
+.pgnum{position:absolute;right:64px;bottom:40px;font-size:24px;font-weight:700;color:var(--muted);}
+.dark .pgnum{color:#C9D3E3;}
+.def{background:#E6EEF8;border-left:8px solid var(--blue);border-radius:8px;padding:18px 28px;display:flex;flex-direction:column;gap:6px;}
+.def p{font-size:24px;line-height:1.45;}
+.dark .def{background:#1E2E52;border-left-color:var(--lightblue);}
