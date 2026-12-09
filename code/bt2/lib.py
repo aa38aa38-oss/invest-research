@@ -14,7 +14,7 @@ REV=D['月營收']['M']; RYOY=D['營收YOY']['M']
 REV=REV[:T]; RYOY=RYOY[:T]
 # quarterly -> availability month
 ql=D['實際EPS(季)']['labels']; qkeys=[(int(l[:4]),int(l[5])) for l in ql]
-def avail(y,k): return {1:(y,5),2:(y,8),3:(y,11),4:(y+1,3)}[k]
+def avail(y,k): return {1:(y,5),2:(y,8),3:(y,11),4:(y+1,4)}[k]  # Q4 年報 3/31 截止 -> 4月底才用
 QIDX=np.full(T,-1)
 for qi,(y,k) in enumerate(qkeys):
     a=avail(y,k)
