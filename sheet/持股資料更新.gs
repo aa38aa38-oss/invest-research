@@ -28,6 +28,7 @@ const MAX_MOPS_PAGES = 30;      // 每次最多補抓幾個月份（每個月份
 const TIME_LIMIT_MS = 330000;   // Apps Script 單次最多 6 分鐘，留一點緩衝
 
 let START_ = Date.now();
+let CUR_ = null;
 
 /* ---------------- 選單 ---------------- */
 
@@ -41,6 +42,7 @@ function onOpen() {
     .addItem('關閉每日自動更新', 'removeTriggers')
     .addSeparator()
     .addItem('設定 API 金鑰', 'setKeys')
+    .addItem('重新試探美股來源', 'resetSources')
     .addToUi();
 }
 
@@ -108,14 +110,22 @@ function run_(scope, fn) {
   let row = null;
   try {
     row = log_(scope, '', ['執行中…（如果一直停在這裡，代表超過 Apps Script 6 分鐘上限被中斷）']);
+    CUR_ = { scope: scope, row: row };
     const r = fn();
     log_(scope, r.n, r.msgs, row);
   } catch (e) {
     log_(scope, '', ['程式錯誤：' + (e && e.stack || e)], row);
   } finally {
+    CUR_ = null;
     lock.releaseLock();
   }
   toast_(scope + '更新完成，結果見「執行紀錄」。');
+}
+
+/** 把目前進度寫進「執行中」那一列，被中斷時看得出卡在哪一步 */
+function progress_(text) {
+  if (!CUR_) return;
+  log_(CUR_.scope, '', ['執行中…目前：' + text + '（已 ' + Math.round(elapsed_() / 1000) + ' 秒；如果一直停在這裡，代表超過 6 分鐘上限被中斷）'], CUR_.row);
 }
 
 /* ---------------- 台股 ---------------- */
@@ -129,6 +139,7 @@ function runTW_() {
   const info = {};   // code -> { name, market: 'sii'|'otc' }
 
   // 1. 月營收（公開資訊觀測站），順便取得名稱與上市／上櫃別
+  progress_('抓月營收…');
   const rev = mopsRevenue_(codes, T, stamp, info, msgs);
   // 公開資訊觀測站完全抓不到時，用 OpenAPI 補最新一個月
   const noRev = codes.filter(function (c) { return !rev.gotLatest[c]; });
@@ -137,6 +148,7 @@ function runTW_() {
   writeNames_(N.twHold, info);
 
   // 2. 預估 EPS（鉅亨網 FactSet 共識）
+  progress_('抓預估 EPS…');
   const epsRes = fetchAll_(codes.map(function (c) {
     return 'https://marketinfo.api.cnyes.com/mi/api/v1/financialIndicator/estimateProfit/TWS:' + encodeURIComponent(c) + ':STOCK?type=eps';
   }), { 'User-Agent': UA }, { json: true });
@@ -166,6 +178,7 @@ function runTW_() {
   upsertDailyLog_(N.twEps, epsRows, T.serial);
 
   // 3. 股價（26 週還原漲幅）
+  progress_('抓股價…');
   const px = twPrices_(codes, T, info, msgs);
   const pxRows = codes.map(function (c) {
     const p = px[c] || {};
@@ -404,81 +417,127 @@ function runUS_() {
     'User-Agent': UA, 'Accept': 'application/json, text/plain, */*',
     'Accept-Language': 'en-US,en;q=0.9', 'Origin': 'https://www.nasdaq.com', 'Referer': 'https://www.nasdaq.com/'
   };
-  const sym = function (c) { return encodeURIComponent(c); };
+  const SAH = { 'User-Agent': UA, 'Accept': 'text/html' };
+  const nasdaqUrl = function (c) { return 'https://api.nasdaq.com/api/analyst/' + encodeURIComponent(c) + '/earnings-forecast'; };
+  const saUrl = function (c) { return 'https://stockanalysis.com/stocks/' + encodeURIComponent(c.toLowerCase()) + '/forecast/'; };
   const labels = ['本會計年度', '下一會計年度', '再下一會計年度', '第四個會計年度'];
   const names = existingNames_(N.usHold);
   const rows = [];
   const pending = {};
   codes.forEach(function (c) { pending[c] = []; });
 
-  // 1. Nasdaq（Zacks 共識）
-  const fRes = fetchAll_(codes.map(function (c) { return 'https://api.nasdaq.com/api/analyst/' + sym(c) + '/earnings-forecast'; }), H, { json: true });
-  codes.forEach(function (c, i) {
-    const r = fRes[i];
-    const yr = r.ok && r.data && r.data.data && r.data.data.yearlyForecast && r.data.data.yearlyForecast.rows;
-    if (!yr || !yr.length) { pending[c].push('Nasdaq ' + (r.ok ? '沒有年度預估' : r.err)); return; }
-    yr.slice(0, 4).forEach(function (x, k) {
-      const fe = String(x.fiscalEnd || '');
-      const y = parseInt(fe.slice(-4), 10);
-      if (!y) return;
-      rows.push([T.serial, c, '', y, labels[k],
-        num_(x.consensusEPSForecast), '', num_(x.highEPSForecast), num_(x.lowEPSForecast),
-        num_(x.noOfEstimates), num_(x.up), num_(x.down), '',
-        'Nasdaq.com（Zacks 共識預估）', fe]);
-    });
-    delete pending[c];
-  });
-
-  // 名稱：只抓還沒有名稱的
-  const noName = codes.filter(function (c) { return !names[c]; });
-  if (noName.length && elapsed_() < 200000) {
-    const iRes = fetchAll_(noName.map(function (c) { return 'https://api.nasdaq.com/api/quote/' + sym(c) + '/info?assetclass=stocks'; }), H, { json: true });
-    noName.forEach(function (c, i) {
-      const d = iRes[i].ok && iRes[i].data && iRes[i].data.data;
-      if (d && d.companyName) names[c] = d.companyName;
-    });
-  }
-
-  // 2. StockAnalysis.com（S&P Global 共識），Nasdaq 抓不到的才用
-  let left = Object.keys(pending);
-  if (left.length) {
-    const sRes = fetchAll_(left.map(function (c) { return 'https://stockanalysis.com/stocks/' + encodeURIComponent(c.toLowerCase()) + '/forecast/'; }),
-      { 'User-Agent': UA, 'Accept': 'text/html' }, {});
-    left.forEach(function (c, i) {
-      const r = sRes[i];
-      const sa = r.ok ? parseStockAnalysis_(r.text) : null;
-      if (!sa) { pending[c].push('StockAnalysis ' + (r.ok ? '頁面格式不符' : r.err)); return; }
-      if (sa.name && !names[c]) names[c] = sa.name;
-      sa.rows.forEach(function (x, k) {
-        rows.push([T.serial, c, '', x.y, labels[k], x.eps, '', '', '', x.n, '', '', '',
-          'StockAnalysis.com（S&P Global 共識預估）', x.end]);
+  // 1. Nasdaq（Zacks 共識）：先用第一檔試探，連不上就整批跳過，並暫停使用 7 天
+  progress_('試探 Nasdaq…');
+  const fRes = probeThenFetch_('NASDAQ', 'Nasdaq', codes.map(nasdaqUrl), H, { json: true }, T, msgs);
+  if (fRes) {
+    codes.forEach(function (c, i) {
+      const r = fRes[i];
+      const yr = r.ok && r.data && r.data.data && r.data.data.yearlyForecast && r.data.data.yearlyForecast.rows;
+      if (!yr || !yr.length) { pending[c].push('Nasdaq ' + (r.ok ? '沒有年度預估' : r.err)); return; }
+      yr.slice(0, 4).forEach(function (x, k) {
+        const fe = String(x.fiscalEnd || '');
+        const y = parseInt(fe.slice(-4), 10);
+        if (!y) return;
+        rows.push([T.serial, c, '', y, labels[k],
+          num_(x.consensusEPSForecast), '', num_(x.highEPSForecast), num_(x.lowEPSForecast),
+          num_(x.noOfEstimates), num_(x.up), num_(x.down), '',
+          'Nasdaq.com（Zacks 共識預估）', fe]);
       });
-      msgs.push(c + ' 預估EPS 改用 StockAnalysis（' + pending[c].join('；') + '）');
       delete pending[c];
     });
+    // 名稱：只抓還沒有名稱的
+    const noName = codes.filter(function (c) { return !names[c]; });
+    if (noName.length && elapsed_() < 200000) {
+      const iRes = fetchAll_(noName.map(function (c) { return 'https://api.nasdaq.com/api/quote/' + encodeURIComponent(c) + '/info?assetclass=stocks'; }), H, { json: true });
+      noName.forEach(function (c, i) {
+        const d = iRes[i].ok && iRes[i].data && iRes[i].data.data;
+        if (d && d.companyName) names[c] = d.companyName;
+      });
+    }
+  } else {
+    codes.forEach(function (c) { pending[c].push('Nasdaq 連不上'); });
   }
 
-  // 3. Alpha Vantage（需金鑰）
+  // 2. StockAnalysis.com（S&P Global 共識）：Nasdaq 抓不到的才用，一樣先試探
+  let left = Object.keys(pending);
+  if (left.length && elapsed_() < 240000) {
+    progress_('試探 StockAnalysis…');
+    const sRes = probeThenFetch_('STOCKANALYSIS', 'StockAnalysis', left.map(saUrl), SAH, {}, T, msgs);
+    if (sRes) {
+      left.forEach(function (c, i) {
+        const r = sRes[i];
+        const sa = r.ok ? parseStockAnalysis_(r.text) : null;
+        if (!sa) { pending[c].push('StockAnalysis ' + (r.ok ? '頁面格式不符' : r.err)); return; }
+        if (sa.name && !names[c]) names[c] = sa.name;
+        sa.rows.forEach(function (x, k) {
+          rows.push([T.serial, c, '', x.y, labels[k], x.eps, '', '', '', x.n, '', '', '',
+            'StockAnalysis.com（S&P Global 共識預估）', x.end]);
+        });
+        delete pending[c];
+      });
+    } else {
+      left.forEach(function (c) { pending[c].push('StockAnalysis 連不上'); });
+    }
+  }
+
+  // 3. Alpha Vantage（需金鑰，免費每天 25 次）
   left = Object.keys(pending);
   const avKey = PropertiesService.getScriptProperties().getProperty('ALPHAVANTAGE_KEY');
+  if (left.length && avKey) progress_('改用 Alpha Vantage…');
+  const noKey = [];
   left.forEach(function (c) {
-    if (!avKey || elapsed_() > 280000) {
-      msgs.push(c + ' 預估EPS 抓不到：' + pending[c].join('；') + (avKey ? '' : '。可在選單設定 Alpha Vantage 金鑰當備援'));
-      return;
-    }
+    if (!avKey) { noKey.push(c); return; }
+    if (elapsed_() > 280000) { msgs.push(c + ' 預估EPS 抓不到：時間不夠，下次再補'); return; }
     const av = alphaVantage_(c, avKey, T);
     if (av.err) { msgs.push(c + ' 預估EPS 抓不到：' + pending[c].join('；') + '；Alpha Vantage ' + av.err); return; }
     av.rows.forEach(function (x, k) {
       rows.push([T.serial, c, '', x.y, labels[k], x.avg, x.avg, x.high, x.low, x.n, x.up, x.down, '',
         'Alpha Vantage（共識預估）', x.end]);
     });
-    msgs.push(c + ' 預估EPS 改用 Alpha Vantage（' + pending[c].join('；') + '）');
   });
+  if (noKey.length) {
+    msgs.push(noKey.length + ' 檔預估EPS 抓不到（' + noKey.join('、') + '）：' + pending[noKey[0]].join('；') +
+      '。請到 alphavantage.co 免費申請金鑰，在選單「設定 API 金鑰」填入當備援');
+  }
 
   rows.forEach(function (r) { r[2] = names[r[1]] || ''; });
   writeNames_(N.usHold, Object.keys(names).reduce(function (o, c) { o[c] = { name: names[c] }; return o; }, {}));
   upsertDailyLog_(N.usEps, rows, T.serial);
+  const used = {};
+  rows.forEach(function (r) { used[r[13]] = (used[r[13]] || {}); used[r[13]][r[1]] = true; });
+  msgs.unshift('來源：' + (Object.keys(used).map(function (k) { return k + ' ' + Object.keys(used[k]).length + ' 檔'; }).join('、') || '全部失敗'));
   return { n: codes.length, msgs: msgs };
+}
+
+/**
+ * 先用第一個網址試探來源；連不上（逾時、被擋、伺服器錯誤）就回傳 null，並記下 7 天內不再使用，
+ * 避免一個不回應的網站把 6 分鐘執行時間耗光。試探成功才抓其餘網址。
+ */
+function probeThenFetch_(key, label, urls, headers, opts, T, msgs) {
+  const props = PropertiesService.getScriptProperties();
+  const until = Number(props.getProperty('BAD_' + key) || 0);
+  if (until > T.serial) {
+    msgs.push(label + ' 先前從 Google 伺服器連不上，暫停使用到 ' + dateStr_(until) + '（可在選單「重新試探美股來源」提早恢復）');
+    return null;
+  }
+  const t0 = Date.now();
+  const first = fetchAll_([urls[0]], headers, opts)[0];
+  const sec = Math.round((Date.now() - t0) / 1000);
+  if (!first.ok && (!first.code || first.code === 403 || first.code === 429 || first.code >= 500)) {
+    props.setProperty('BAD_' + key, String(T.serial + 7));
+    msgs.push(label + ' 從 Google 伺服器連不上（' + first.err + '，等了 ' + sec + ' 秒），7 天內先不用');
+    return null;
+  }
+  props.deleteProperty('BAD_' + key);
+  return [first].concat(urls.length > 1 ? fetchAll_(urls.slice(1), headers, opts) : []);
+}
+
+/** 清除「暫停使用」的紀錄，下次更新會重新試探 Nasdaq 與 StockAnalysis */
+function resetSources() {
+  const p = PropertiesService.getScriptProperties();
+  p.deleteProperty('BAD_NASDAQ');
+  p.deleteProperty('BAD_STOCKANALYSIS');
+  toast_('已清除，下次更新美股會重新試探 Nasdaq 與 StockAnalysis。');
 }
 
 /** 從 StockAnalysis 預估頁取出本年度與下年度 EPS 共識 */
@@ -499,8 +558,8 @@ function parseStockAnalysis_(html) {
     const n = num_((cnt[p[1]] || '').replace(/"/g, ''));
     out.push({ y: parseInt(end.slice(0, 4), 10), end: end, eps: round_(eps, 4), n: n });
   });
-  const nm = /<h1[^>]*>([^<(]+)\(/.exec(html);
-  return out.length ? { rows: out, name: nm ? nm[1].trim() : '' } : null;
+  const nm = /<title>([^<(]+)\(/.exec(html);
+  return out.length ? { rows: out, name: nm ? nm[1].replace(/&amp;/g, '&').trim() : '' } : null;
 }
 
 function alphaVantage_(c, key, T) {
@@ -614,7 +673,7 @@ function existingNames_(name) {
 /** 寫一列執行紀錄；給 row 就覆寫那一列。回傳列號 */
 function log_(scope, n, msgs, row) {
   const s = sh_(N.log);
-  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中/.test(m); }).length;
+  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中|^來源：|先不用|暫停使用/.test(m); }).length;
   const text = msgs.length ? msgs.join('\n') : '全部成功';
   const r = row || s.getLastRow() + 1;
   ensureRows_(s, r);
@@ -735,5 +794,8 @@ function toSerial_(v) {
     return serialFromStr_(Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd'));
   }
   return Number(v);
+}
+function dateStr_(serial) {
+  return Utilities.formatDate(new Date(Date.UTC(1899, 11, 30) + serial * 86400000), 'UTC', 'yyyy-MM-dd');
 }
 function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
