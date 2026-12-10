@@ -105,19 +105,27 @@ function saveKey_(p, name, v) {
 
 /** 執行一段更新：先寫一列「執行中」，結束後改成結果；如果被 6 分鐘上限中斷，那列會停在「執行中」 */
 function run_(scope, fn) {
-  const lock = scope === '台股' ? LockService.getScriptLock() : LockService.getDocumentLock();
-  if (!lock.tryLock(10000)) { toast_(scope + '上一次更新還在執行，請稍後再試。'); return; }
+  // Google 的「執行鎖」偶爾會因內部儲存逾時（DEADLINE_EXCEEDED）而出錯；出錯時不中斷，直接照常執行
+  let lock = null, lockNote = '';
+  try {
+    lock = scope === '台股' ? LockService.getScriptLock() : LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) { toast_(scope + '上一次更新還在執行，請稍後再試。'); return; }
+  } catch (e) {
+    lock = null;
+    lockNote = '（Google 執行鎖暫時出錯，已略過照常執行：' + String(e && e.message || e).slice(0, 80) + '）';
+  }
   let row = null;
   try {
     row = log_(scope, '', ['執行中…（如果一直停在這裡，代表超過 Apps Script 6 分鐘上限被中斷）']);
     CUR_ = { scope: scope, row: row };
     const r = fn();
+    if (lockNote) r.msgs.push(lockNote);
     log_(scope, r.n, r.msgs, row);
   } catch (e) {
     log_(scope, '', ['程式錯誤：' + (e && e.stack || e)], row);
   } finally {
     CUR_ = null;
-    lock.releaseLock();
+    if (lock) { try { lock.releaseLock(); } catch (e) { /* 鎖會在執行結束時自動釋放 */ } }
   }
   toast_(scope + '更新完成，結果見「執行紀錄」。');
 }
@@ -196,12 +204,11 @@ function runTW_() {
  * 最近兩個月每天都重抓（月初會陸續公布、偶有更正）；更早的月份只補缺的，抓過就記下來不再抓。
  */
 function mopsRevenue_(codes, T, stamp, info, msgs) {
-  const props = PropertiesService.getScriptProperties();
   const have = existingRevenue_();              // code -> {serial: true}
   const checked = {};                           // code -> {serial: true} 已查過（含查無資料）
   codes.forEach(function (c) {
     checked[c] = {};
-    (props.getProperty('REVCHK_' + c) || '').split(',').forEach(function (s) { if (s) checked[c][s] = true; });
+    (prop_('REVCHK_' + c) || '').split(',').forEach(function (s) { if (s) checked[c][s] = true; });
   });
   const monthOf = function (k) { const d = new Date(Date.UTC(T.y, T.m - 1 - k, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 }; };
   const serOf = function (k) { const p = monthOf(k); return serial_(p.y, p.m, 1); };
@@ -273,7 +280,7 @@ function mopsRevenue_(codes, T, stamp, info, msgs) {
       });
     });
     const keep = Object.keys(done).filter(function (s) { return Number(s) >= serOf(REV_MONTHS); });
-    props.setProperty('REVCHK_' + c, keep.join(','));
+    setProp_('REVCHK_' + c, keep.join(','));
     if (!info[c] && okPages[1] === 4) msgs.push(c + ' 月營收：公開資訊觀測站上市／上櫃名單查無此代號（興櫃或代號有誤？）');
   });
   const backfill = pages.filter(function (k) { return k > 2; }).length;
@@ -391,7 +398,7 @@ function pickBase_(pts) {
 /** 呼叫 FinMind；一旦遇到次數上限或封鎖，就不再呼叫剩下的，避免越擋越久 */
 function finmind_(queries) {
   const h = { 'User-Agent': UA };
-  const t = PropertiesService.getScriptProperties().getProperty('FINMIND_TOKEN');
+  const t = prop_('FINMIND_TOKEN');
   if (t) h['Authorization'] = 'Bearer ' + t;
   const out = [];
   let blocked = '';
@@ -482,7 +489,7 @@ function runUS_() {
 
   // 3. Alpha Vantage（需金鑰，免費每天 25 次）
   left = Object.keys(pending);
-  const avKey = PropertiesService.getScriptProperties().getProperty('ALPHAVANTAGE_KEY');
+  const avKey = prop_('ALPHAVANTAGE_KEY');
   if (left.length && avKey) progress_('改用 Alpha Vantage…');
   const noKey = [];
   left.forEach(function (c) {
@@ -514,8 +521,7 @@ function runUS_() {
  * 避免一個不回應的網站把 6 分鐘執行時間耗光。試探成功才抓其餘網址。
  */
 function probeThenFetch_(key, label, urls, headers, opts, T, msgs) {
-  const props = PropertiesService.getScriptProperties();
-  const until = Number(props.getProperty('BAD_' + key) || 0);
+  const until = Number(prop_('BAD_' + key) || 0);
   if (until > T.serial) {
     msgs.push(label + ' 先前從 Google 伺服器連不上，暫停使用到 ' + dateStr_(until) + '（可在選單「重新試探美股來源」提早恢復）');
     return null;
@@ -524,11 +530,11 @@ function probeThenFetch_(key, label, urls, headers, opts, T, msgs) {
   const first = fetchAll_([urls[0]], headers, opts)[0];
   const sec = Math.round((Date.now() - t0) / 1000);
   if (!first.ok && (!first.code || first.code === 403 || first.code === 429 || first.code >= 500)) {
-    props.setProperty('BAD_' + key, String(T.serial + 7));
+    setProp_('BAD_' + key, String(T.serial + 7));
     msgs.push(label + ' 從 Google 伺服器連不上（' + first.err + '，等了 ' + sec + ' 秒），7 天內先不用');
     return null;
   }
-  props.deleteProperty('BAD_' + key);
+  if (until) setProp_('BAD_' + key, null);
   return [first].concat(urls.length > 1 ? fetchAll_(urls.slice(1), headers, opts) : []);
 }
 
@@ -673,7 +679,7 @@ function existingNames_(name) {
 /** 寫一列執行紀錄；給 row 就覆寫那一列。回傳列號 */
 function log_(scope, n, msgs, row) {
   const s = sh_(N.log);
-  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中|^來源：|先不用|暫停使用/.test(m); }).length;
+  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中|^來源：|先不用|暫停使用|執行鎖暫時出錯/.test(m); }).length;
   const text = msgs.length ? msgs.join('\n') : '全部成功';
   const r = row || s.getLastRow() + 1;
   ensureRows_(s, r);
@@ -762,6 +768,30 @@ function parseResp_(r, opts) {
   } catch (e) {
     return { ok: false, code: code, err: '回應不是 JSON：' + t.slice(0, 100).replace(/\s+/g, ' ') };
   }
+}
+
+/**
+ * 程式設定（金鑰、已查過的月份、暫停的來源）。Google 內部儲存偶爾逾時，
+ * 讀取時重試一次，仍失敗就當作沒有設定；寫入失敗只略過，不影響這次更新。
+ */
+let PROPS_ = null;
+function prop_(k) {
+  if (!PROPS_) {
+    for (let i = 0; i < 2 && !PROPS_; i++) {
+      try { PROPS_ = PropertiesService.getScriptProperties().getProperties(); }
+      catch (e) { Utilities.sleep(1500); }
+    }
+    if (!PROPS_) PROPS_ = {};
+  }
+  return PROPS_[k] || null;
+}
+function setProp_(k, v) {
+  prop_(k);
+  try {
+    const p = PropertiesService.getScriptProperties();
+    if (v === null) { p.deleteProperty(k); delete PROPS_[k]; }
+    else { p.setProperty(k, v); PROPS_[k] = v; }
+  } catch (e) { /* 寫不進去就下次再記 */ }
 }
 
 function elapsed_() { return Date.now() - START_; }
