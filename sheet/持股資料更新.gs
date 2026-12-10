@@ -1,5 +1,5 @@
 /**
- * 持股追蹤：每日自動抓取預估 EPS、月營收、股價與外資資料
+ * 持股追蹤：每日自動抓取預估 EPS、月營收、股價資料
  * 搭配 Google 試算表「持股追蹤：預估EPS與月營收」使用。
  *
  * 資料來源（依優先順序）
@@ -8,7 +8,6 @@
  *                  失敗時改用證交所／櫃買中心 OpenAPI（只有最新一個月）。
  *   台股預估 EPS    鉅亨網轉載的 FactSet 共識預估
  *   台股股價        Yahoo Finance 還原收盤價；失敗時改用 FinMind 收盤價＋除權息資料自行還原
- *   台股外資買賣超  FinMind（建議設定免費 token，Google 的伺服器與很多人共用 IP，沒有 token 很容易被擋）
  *   美股預估 EPS    Nasdaq.com（Zacks 共識）→ StockAnalysis.com（S&P Global 共識）→ Alpha Vantage（需金鑰）
  *
  * 選單「持股資料」：立即更新、開啟／關閉每日自動更新、設定 API 金鑰
@@ -20,7 +19,7 @@ const FM = 'https://api.finmindtrade.com/api/v4/data';
 const MOPS = 'https://mopsov.twse.com.tw/nas/t21/';
 const N = {
   twHold: '台股持股', usHold: '美股持股', cfg: '設定',
-  twRev: '台股月營收', twEps: '台股EPS紀錄', twPx: '台股股價與外資',
+  twRev: '台股月營收', twEps: '台股EPS紀錄', twPx: '台股股價',
   usEps: '美股EPS紀錄', log: '執行紀錄'
 };
 const MAX_STOCKS = 30;
@@ -87,8 +86,8 @@ function removeTriggers_() {
 function setKeys() {
   const ui = SpreadsheetApp.getUi();
   const p = PropertiesService.getScriptProperties();
-  const a = ui.prompt('FinMind token（建議設定）',
-    '用於台股外資買賣超與股價備援。沒有 token 時，Google 伺服器共用的 IP 常被 FinMind 擋下。\n到 finmindtrade.com 免費註冊，登入後在「使用者資訊」複製 token。\n留空按確定代表不變更；輸入「清除」代表刪除。', ui.ButtonSet.OK_CANCEL);
+  const a = ui.prompt('FinMind token（選填）',
+    '只用在台股股價的備援（Yahoo 抓不到時）。沒有 token 時，Google 伺服器共用的 IP 常被 FinMind 擋下。\n到 finmindtrade.com 免費註冊，登入後在「使用者資訊」複製 token。\n留空按確定代表不變更；輸入「清除」代表刪除。', ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() === ui.Button.OK) saveKey_(p, 'FINMIND_TOKEN', a.getResponseText());
   const b = ui.prompt('Alpha Vantage 金鑰（選填）',
     '美股的最後一道備援。到 alphavantage.co 免費申請，每天限 25 次。\n留空按確定代表不變更；輸入「清除」代表刪除。', ui.ButtonSet.OK_CANCEL);
@@ -166,16 +165,14 @@ function runTW_() {
   });
   upsertDailyLog_(N.twEps, epsRows, T.serial);
 
-  // 3. 股價（26 週還原漲幅）與外資近 3 個月買賣超
+  // 3. 股價（26 週還原漲幅）
   const px = twPrices_(codes, T, info, msgs);
-  const ins = twForeign_(codes, T, msgs);
   const pxRows = codes.map(function (c) {
-    const p = px[c] || {}, f = ins[c] || {};
+    const p = px[c] || {};
     return [c, nameOf_(info, c), p.lastDate || '', p.lastClose || '', p.baseDate || '', p.baseClose || '', p.factor || '',
-      f.net === undefined ? '' : f.net, f.net === undefined ? '' : f.from,
-      [p.src, f.net === undefined ? '' : 'FinMind（外資）'].filter(Boolean).join('＋') || '抓取失敗', stamp];
+      p.src || '抓取失敗', stamp];
   });
-  writeSnapshot_(N.twPx, pxRows, 11);
+  writeSnapshot_(N.twPx, pxRows, 9);
 
   return { n: codes.length, msgs: msgs };
 }
@@ -376,31 +373,6 @@ function pickBase_(pts) {
   pts.forEach(function (x) { if (x.date <= target) base = x; });
   if (!base) throw new Error('股價資料不足 26 週');
   return { last: last, base: base };
-}
-
-/** 外資（外資及陸資＋外資自營商）近 3 個月買賣超，單位：張 */
-function twForeign_(codes, T, msgs) {
-  const from = monthSameDay_(T, -3);
-  const res = finmind_(codes.map(function (c) {
-    return 'dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=' + encodeURIComponent(c) + '&start_date=' + from;
-  }));
-  const out = {};
-  let firstErr = '';
-  const bad = [];
-  codes.forEach(function (c, i) {
-    const r = res[i];
-    if (!r.ok || !Array.isArray(r.data.data) || !r.data.data.length) { bad.push(c); firstErr = firstErr || r.err || '沒有資料'; return; }
-    let sum = 0;
-    r.data.data.forEach(function (x) {
-      if (x.name === 'Foreign_Investor' || x.name === 'Foreign_Dealer_Self') sum += (x.buy - x.sell);
-    });
-    out[c] = { net: Math.round(sum / 1000), from: serialFromStr_(from) };
-  });
-  if (bad.length) {
-    const hint = PropertiesService.getScriptProperties().getProperty('FINMIND_TOKEN') ? '' : '。請到選單「設定 API 金鑰」填入 FinMind 免費 token';
-    msgs.push('外資買賣超（FinMind）' + bad.length + ' 檔抓不到：' + bad.join('、') + '；原因：' + firstErr + hint);
-  }
-  return out;
 }
 
 /** 呼叫 FinMind；一旦遇到次數上限或封鎖，就不再呼叫剩下的，避免越擋越久 */
