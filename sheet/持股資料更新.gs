@@ -8,7 +8,8 @@
  *                  失敗時改用證交所／櫃買中心 OpenAPI（只有最新一個月）。
  *   台股預估 EPS    鉅亨網轉載的 FactSet 共識預估
  *   台股股價        Yahoo Finance 還原收盤價；失敗時改用 FinMind 收盤價＋除權息資料自行還原
- *   美股預估 EPS    Nasdaq.com（Zacks 共識）→ StockAnalysis.com（S&P Global 共識）→ Alpha Vantage（需金鑰）
+ *   美股預估 EPS    StockAnalysis.com（S&P Global 共識）→ Alpha Vantage（需免費金鑰）
+ *                  （不用 Nasdaq：從 Google 伺服器連過去不會回應，會耗光 6 分鐘）
  *
  * 選單「持股資料」：立即更新、開啟／關閉每日自動更新、設定 API 金鑰
  */
@@ -91,8 +92,8 @@ function setKeys() {
   const a = ui.prompt('FinMind token（選填）',
     '只用在台股股價的備援（Yahoo 抓不到時）。沒有 token 時，Google 伺服器共用的 IP 常被 FinMind 擋下。\n到 finmindtrade.com 免費註冊，登入後在「使用者資訊」複製 token。\n留空按確定代表不變更；輸入「清除」代表刪除。', ui.ButtonSet.OK_CANCEL);
   if (a.getSelectedButton() === ui.Button.OK) saveKey_(p, 'FINMIND_TOKEN', a.getResponseText());
-  const b = ui.prompt('Alpha Vantage 金鑰（選填）',
-    '美股的最後一道備援。到 alphavantage.co 免費申請，每天限 25 次。\n留空按確定代表不變更；輸入「清除」代表刪除。', ui.ButtonSet.OK_CANCEL);
+  const b = ui.prompt('Alpha Vantage 金鑰（建議設定）',
+    '美股的備援來源（StockAnalysis 抓不到時用），資料最完整。到 alphavantage.co 免費申請，每天限 25 次。\n留空按確定代表不變更；輸入「清除」代表刪除。', ui.ButtonSet.OK_CANCEL);
   if (b.getSelectedButton() === ui.Button.OK) saveKey_(p, 'ALPHAVANTAGE_KEY', b.getResponseText());
   toast_('金鑰設定完成（存在程式的私人設定裡，不會出現在試算表上）。');
 }
@@ -420,12 +421,7 @@ function runUS_() {
   const msgs = [];
   if (!codes.length) return { n: 0, msgs: ['美股持股沒有代號，略過。'] };
   const T = today_();
-  const H = {
-    'User-Agent': UA, 'Accept': 'application/json, text/plain, */*',
-    'Accept-Language': 'en-US,en;q=0.9', 'Origin': 'https://www.nasdaq.com', 'Referer': 'https://www.nasdaq.com/'
-  };
   const SAH = { 'User-Agent': UA, 'Accept': 'text/html' };
-  const nasdaqUrl = function (c) { return 'https://api.nasdaq.com/api/analyst/' + encodeURIComponent(c) + '/earnings-forecast'; };
   const saUrl = function (c) { return 'https://stockanalysis.com/stocks/' + encodeURIComponent(c.toLowerCase()) + '/forecast/'; };
   const labels = ['本會計年度', '下一會計年度', '再下一會計年度', '第四個會計年度'];
   const names = existingNames_(N.usHold);
@@ -433,62 +429,25 @@ function runUS_() {
   const pending = {};
   codes.forEach(function (c) { pending[c] = []; });
 
-  // 1. Nasdaq（Zacks 共識）：先用第一檔試探，連不上就整批跳過，並暫停使用 7 天
-  progress_('試探 Nasdaq…');
-  const fRes = probeThenFetch_('NASDAQ', 'Nasdaq', codes.map(nasdaqUrl), H, { json: true }, T, msgs);
-  if (fRes) {
-    codes.forEach(function (c, i) {
-      const r = fRes[i];
-      const yr = r.ok && r.data && r.data.data && r.data.data.yearlyForecast && r.data.data.yearlyForecast.rows;
-      if (!yr || !yr.length) { pending[c].push('Nasdaq ' + (r.ok ? '沒有年度預估' : r.err)); return; }
-      yr.slice(0, 4).forEach(function (x, k) {
-        const fe = String(x.fiscalEnd || '');
-        const y = parseInt(fe.slice(-4), 10);
-        if (!y) return;
-        rows.push([T.serial, c, '', y, labels[k],
-          num_(x.consensusEPSForecast), '', num_(x.highEPSForecast), num_(x.lowEPSForecast),
-          num_(x.noOfEstimates), num_(x.up), num_(x.down), '',
-          'Nasdaq.com（Zacks 共識預估）', fe]);
-      });
-      delete pending[c];
+  // 1. StockAnalysis.com（S&P Global 共識）：先用第一檔試探
+  //   （Nasdaq 已不使用：從 Google 伺服器連過去不會回應，會一直等到 6 分鐘上限）
+  progress_('試探 StockAnalysis…');
+  const sRes = probeThenFetch_('STOCKANALYSIS', 'StockAnalysis', codes.map(saUrl), SAH, {}, T, msgs);
+  codes.forEach(function (c, i) {
+    if (!sRes) { pending[c].push('StockAnalysis 暫停使用'); return; }
+    const r = sRes[i];
+    const sa = r.ok ? parseStockAnalysis_(r.text) : null;
+    if (!sa) { pending[c].push('StockAnalysis ' + (r.ok ? '頁面格式不符' : r.err)); return; }
+    if (sa.name && !names[c]) names[c] = sa.name;
+    sa.rows.forEach(function (x, k) {
+      rows.push([T.serial, c, '', x.y, labels[k], x.eps, '', '', '', x.n, '', '', '',
+        'StockAnalysis.com（S&P Global 共識預估）', x.end]);
     });
-    // 名稱：只抓還沒有名稱的
-    const noName = codes.filter(function (c) { return !names[c]; });
-    if (noName.length && elapsed_() < 200000) {
-      const iRes = fetchAll_(noName.map(function (c) { return 'https://api.nasdaq.com/api/quote/' + encodeURIComponent(c) + '/info?assetclass=stocks'; }), H, { json: true });
-      noName.forEach(function (c, i) {
-        const d = iRes[i].ok && iRes[i].data && iRes[i].data.data;
-        if (d && d.companyName) names[c] = d.companyName;
-      });
-    }
-  } else {
-    codes.forEach(function (c) { pending[c].push('Nasdaq 連不上'); });
-  }
+    delete pending[c];
+  });
 
-  // 2. StockAnalysis.com（S&P Global 共識）：Nasdaq 抓不到的才用，一樣先試探
+  // 2. Alpha Vantage（需金鑰，免費每天 25 次）
   let left = Object.keys(pending);
-  if (left.length && elapsed_() < 240000) {
-    progress_('試探 StockAnalysis…');
-    const sRes = probeThenFetch_('STOCKANALYSIS', 'StockAnalysis', left.map(saUrl), SAH, {}, T, msgs);
-    if (sRes) {
-      left.forEach(function (c, i) {
-        const r = sRes[i];
-        const sa = r.ok ? parseStockAnalysis_(r.text) : null;
-        if (!sa) { pending[c].push('StockAnalysis ' + (r.ok ? '頁面格式不符' : r.err)); return; }
-        if (sa.name && !names[c]) names[c] = sa.name;
-        sa.rows.forEach(function (x, k) {
-          rows.push([T.serial, c, '', x.y, labels[k], x.eps, '', '', '', x.n, '', '', '',
-            'StockAnalysis.com（S&P Global 共識預估）', x.end]);
-        });
-        delete pending[c];
-      });
-    } else {
-      left.forEach(function (c) { pending[c].push('StockAnalysis 連不上'); });
-    }
-  }
-
-  // 3. Alpha Vantage（需金鑰，免費每天 25 次）
-  left = Object.keys(pending);
   const avKey = prop_('ALPHAVANTAGE_KEY');
   if (left.length && avKey) progress_('改用 Alpha Vantage…');
   const noKey = [];
@@ -501,10 +460,26 @@ function runUS_() {
       rows.push([T.serial, c, '', x.y, labels[k], x.avg, x.avg, x.high, x.low, x.n, x.up, x.down, '',
         'Alpha Vantage（共識預估）', x.end]);
     });
+    delete pending[c];
   });
   if (noKey.length) {
     msgs.push(noKey.length + ' 檔預估EPS 抓不到（' + noKey.join('、') + '）：' + pending[noKey[0]].join('；') +
       '。請到 alphavantage.co 免費申請金鑰，在選單「設定 API 金鑰」填入當備援');
+  }
+
+  // 3. 名稱：還沒有名稱的，用 Yahoo 報價資料補（台股股價已證實 Google 伺服器連得到 Yahoo）
+  const noName = codes.filter(function (c) { return !names[c]; });
+  if (noName.length && elapsed_() < 290000) {
+    progress_('補公司名稱…');
+    const yRes = fetchAll_(noName.map(function (c) {
+      return 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(c.replace('.', '-')) + '?range=1d&interval=1d';
+    }), { 'User-Agent': UA, 'Accept': 'application/json' }, { json: true });
+    noName.forEach(function (c, i) {
+      try {
+        const m = yRes[i].data.chart.result[0].meta;
+        if (m.longName || m.shortName) names[c] = m.longName || m.shortName;
+      } catch (e) { /* 沒名稱不影響 */ }
+    });
   }
 
   rows.forEach(function (r) { r[2] = names[r[1]] || ''; });
@@ -517,33 +492,33 @@ function runUS_() {
 }
 
 /**
- * 先用第一個網址試探來源；連不上（逾時、被擋、伺服器錯誤）就回傳 null，並記下 7 天內不再使用，
- * 避免一個不回應的網站把 6 分鐘執行時間耗光。試探成功才抓其餘網址。
+ * 先用第一個網址試探來源。Apps Script 沒辦法設定連線逾時，遇到不回應的網站會一直等到 6 分鐘上限，
+ * 所以「試探前」先記下暫停 7 天，試探成功才取消。這樣就算這次被卡死中斷，下次也會自動跳過，
+ * 一個不回應的網站最多浪費一次執行。試探成功才抓其餘網址。
  */
 function probeThenFetch_(key, label, urls, headers, opts, T, msgs) {
   const until = Number(prop_('BAD_' + key) || 0);
   if (until > T.serial) {
-    msgs.push(label + ' 先前從 Google 伺服器連不上，暫停使用到 ' + dateStr_(until) + '（可在選單「重新試探美股來源」提早恢復）');
+    msgs.push(label + ' 先前從 Google 伺服器連不上或卡住，暫停使用到 ' + dateStr_(until) + '（可在選單「重新試探美股來源」提早恢復）');
     return null;
   }
+  setProp_('BAD_' + key, String(T.serial + 7));
   const t0 = Date.now();
   const first = fetchAll_([urls[0]], headers, opts)[0];
   const sec = Math.round((Date.now() - t0) / 1000);
   if (!first.ok && (!first.code || first.code === 403 || first.code === 429 || first.code >= 500)) {
-    setProp_('BAD_' + key, String(T.serial + 7));
     msgs.push(label + ' 從 Google 伺服器連不上（' + first.err + '，等了 ' + sec + ' 秒），7 天內先不用');
     return null;
   }
-  if (until) setProp_('BAD_' + key, null);
+  setProp_('BAD_' + key, null);
   return [first].concat(urls.length > 1 ? fetchAll_(urls.slice(1), headers, opts) : []);
 }
 
-/** 清除「暫停使用」的紀錄，下次更新會重新試探 Nasdaq 與 StockAnalysis */
+/** 清除「暫停使用」的紀錄，下次更新會重新試探 StockAnalysis */
 function resetSources() {
-  const p = PropertiesService.getScriptProperties();
-  p.deleteProperty('BAD_NASDAQ');
-  p.deleteProperty('BAD_STOCKANALYSIS');
-  toast_('已清除，下次更新美股會重新試探 Nasdaq 與 StockAnalysis。');
+  setProp_('BAD_STOCKANALYSIS', null);
+  setProp_('BAD_NASDAQ', null);
+  toast_('已清除，下次更新美股會重新試探 StockAnalysis。');
 }
 
 /** 從 StockAnalysis 預估頁取出本年度與下年度 EPS 共識 */
@@ -679,7 +654,7 @@ function existingNames_(name) {
 /** 寫一列執行紀錄；給 row 就覆寫那一列。回傳列號 */
 function log_(scope, n, msgs, row) {
   const s = sh_(N.log);
-  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中|^來源：|先不用|暫停使用|執行鎖暫時出錯/.test(m); }).length;
+  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中|^來源：|先不用|暫停使用到|執行鎖暫時出錯/.test(m); }).length;
   const text = msgs.length ? msgs.join('\n') : '全部成功';
   const r = row || s.getLastRow() + 1;
   ensureRows_(s, r);
