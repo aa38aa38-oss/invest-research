@@ -59,3 +59,4 @@ section{position:relative;}
 .def{background:#E6EEF8;border-left:8px solid var(--blue);border-radius:8px;padding:18px 28px;display:flex;flex-direction:column;gap:6px;}
 .def p{font-size:24px;line-height:1.45;}
 .dark .def{background:#1E2E52;border-left-color:var(--lightblue);}
+.tight td{padding:6px 16px;}
