@@ -195,7 +195,7 @@ function render(){
  let out='',g='';
  P.forEach((x,i)=>{
   if(x.g!==g){g=x.g;out+='<h2>'+g+'</h2>'}
-  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開以複製提示詞 ▾</span><span class="o2">收合 ▴</span></span><button class="qc" type="button" data-i="'+i+'">複製提示詞</button><span class="tag">'+x.tag+'</span></summary><div class="body"><button class="btn" data-i="'+i+'">複製這段提示詞</button><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
+  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開看提示詞 ▾</span><span class="o2">收合 ▴</span></span><button class="qc" type="button" data-i="'+i+'">複製提示詞</button><span class="tag">'+x.tag+'</span></summary><div class="body"><button class="btn" data-i="'+i+'">複製這段提示詞</button><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
  });
  document.getElementById('list').innerHTML=out;
 }
@@ -208,7 +208,7 @@ function fb(t,done){const a=document.createElement('textarea');a.value=t;a.style
 document.getElementById('list').addEventListener('click',e=>{const q=e.target.closest('.qc');if(q){e.preventDefault();e.stopPropagation();copy(text(P[q.dataset.i].p),q,'複製提示詞','已複製 ✓');return}const b=e.target.closest('.btn');if(b)copy(text(P[b.dataset.i].p),b)});
 function apply(){try{localStorage.setItem('stock',inp.value)}catch(e){}const open=[...document.querySelectorAll('#list details')].map(d=>d.open);render();document.querySelectorAll('#list details').forEach((d,i)=>d.open=open[i])}
 inp.addEventListener('input',()=>{apply();document.getElementById('done').textContent=''});
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();apply();inp.blur();const s=inp.value.trim();document.getElementById('done').textContent=s?'✓ 已帶入「'+s+'」，請往下點開提示詞複製':'請先輸入股票名稱或代號';});
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();apply();inp.blur();const s=inp.value.trim();document.getElementById('done').textContent=s?'✓ 已帶入「'+s+'」，請往下複製提示詞':'請先輸入股票名稱或代號';});
 render();
 </script>
 </body>
