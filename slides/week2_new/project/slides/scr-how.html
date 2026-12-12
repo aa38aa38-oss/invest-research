@@ -1,0 +1,16 @@
+<section id="scr-how">
+<p class="eye">選股 ｜ 實際怎麼做</p>
+<h2>資料去哪裡找，AI 怎麼幫忙</h2>
+<div class="row">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px">
+<div class="card"><p class="tag">月營收</p><p class="txt">公開資訊觀測站、Yahoo 股市營收頁。每月 10 日前公布。</p></div>
+<div class="card"><p class="tag">EPS 預估</p><p class="txt">搜尋「股票名稱 FactSet EPS 預估」新聞，或券商報告；記下日期，每月比一次。</p></div>
+<div class="card"><p class="tag">股價</p><p class="txt">看月線或還原股價，跟 6 個月前比。</p></div>
+</div>
+<div class="prompt" style="flex:1.15">
+<p class="tag">提示詞 1 ｜ 右側條件檢查（精簡版）</p>
+<p class="code">請上網查詢 {股票} 的最新公開資料，檢查三個條件，每項附數字、資料月份、來源；查不到寫「查無」：<br>1. 最近 3 個月營收合計，是否 ≥ 過去 24 個月任何連續 3 個月合計？<br>2. 該年度 EPS 預估，比 6 個月前是否上修 ≥ 3%？<br>3. 現在股價是否比 6 個月前高？<br>用表格輸出，最後寫符合幾個。不要給買賣建議。</p>
+</div>
+</div>
+<aside>約 2 分鐘。三個資料去哪裡找。月營收最好查；EPS 預估比較難，新聞常引用 FactSet 的調查，記下日期，每個月比一次。也可以用提示詞 1 讓 AI 幫你查三個條件，但數字一定要點來源核對。完整版提示詞在網頁上，複製就能用。</aside>
+</section>
