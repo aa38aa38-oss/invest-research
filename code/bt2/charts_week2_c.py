@@ -26,18 +26,18 @@ svg=f'<svg viewBox="0 0 {W} {H}" width="100%" style="display:block">{"".join(b)}
 yoy23=(eps[2023]/eps[2022]-1)*100
 html=f'''<section id="ql-left-ex">
 <p class="eye">質化分析 ｜ 左側範例</p>
-<h2>左側範例：用第 6～10 題研究台積電</h2>
-<div style="display:flex;gap:32px;align-items:flex-start">
-<div style="flex:0 0 36%">{svg}<p class="txt" style="font-size:max(24px, calc(26px * var(--f)));color:{SOFT};margin-top:6px">2023 年景氣下行，EPS 年減 {abs(yoy23):.0f}%，毛利率最低仍有 {g23:.1f}%。</p></div>
-<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:20px">
-<div class="card" style="padding:22px 26px"><p class="tag">產業（題 6）</p><p class="txt">晶圓代工，產業鏈中游。需求來自 AI 加速器、高效能運算與手機：結構性成長，但仍有半導體庫存循環。</p></div>
-<div class="card" style="padding:22px 26px"><p class="tag">市占與護城河（題 7～8）</p><p class="txt">全球晶圓代工龍頭。先進製程領先、規模與良率、客戶設計綁定製程，轉換成本高。</p></div>
-<div class="card" style="padding:22px 26px"><p class="tag">毛利率與 ROE（題 9）</p><p class="txt">毛利率 2021 年起每季都在 50% 以上（左圖）。全年 EPS：2021 年 {eps[2021]:.1f} 元 → 2025 年 {eps[2025]:.1f} 元；2026 年前三季 {eps[2026]:.1f} 元。ROE [__]%，請自行查詢。</p></div>
-<div class="card hl" style="padding:22px 26px"><p class="tag">會讓我錯的情境（題 10）</p><p class="txt">AI 需求放緩 → 看月營收年增；海外設廠拉低毛利 → 看毛利率是否跌破 [__]%；對手追上 → 看法說會先進製程進度。</p></div>
+<h2>用提示詞 4 研究台積電：四段的重點</h2>
+<div style="display:flex;gap:28px;align-items:flex-start">
+<div style="flex:0 0 30%">{svg}<p class="txt" style="font-size:24px;color:{SOFT};margin-top:6px">護城河的證據：2023 年景氣下行、EPS 年減 {abs(yoy23):.0f}%，毛利率仍有 {g23:.1f}% 以上。</p></div>
+<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:18px">
+<div class="card" style="padding:20px 24px"><p class="tag">一、產業</p><p class="txt">純晶圓代工，產業鏈中游。成長來自 AI 加速器（GPU、ASIC）帶動的先進製程與先進封裝；AI 屬結構性成長，消費電子仍有循環。</p></div>
+<div class="card" style="padding:20px 24px"><p class="tag">二、競爭力（護城河）</p><p class="txt">2026Q3 全球代工市占 74.0%，第二名三星 5.4%。毛利率 66.4%，聯電 34.0%、中芯 29.9%。優勢：技術領先、規模、客戶轉換成本高。</p></div>
+<div class="card" style="padding:20px 24px"><p class="tag">三、經營者與財務</p><p class="txt">2021～2025 年 ROE 約 26%～40%。負債比約 30%；2026Q3 單季自由現金流約 4,766 億元；季配息，2026Q3 調升到 9 元。</p></div>
+<div class="card hl" style="padding:20px 24px"><p class="tag">四、會讓我錯的情境（最重要）</p><p class="txt">地緣政治、關稅 → 看美國政策與海外廠進度；海外廠拉低毛利 → 看毛利率是否跌破公司長期目標 56%；AI 投資降溫 → 看雲端大廠與台積電的資本支出財測。</p></div>
 </div>
 </div>
-<p class="src">EPS、毛利率為公司公告的季報（2021Q1～2026Q3），全年 EPS 為四季加總。[__] 請自行查詢或設定。教學舉例，非買賣建議。</p>
-<aside>約 3 分鐘。用台積電示範左側的深度研究，也就是上一頁清單的第 6 到 10 題，對應提示詞 4。產業：晶圓代工，需求來自 AI 和高效能運算，是結構性成長，但半導體還是有庫存循環。護城河要有證據，不能只說很強：左圖是 2021 年以來每一季的毛利率，最低的一季是 {ql[kmin]} 的 {gmin:.1f}%，連 2023 年景氣下行、EPS 年減 {abs(yoy23):.0f}% 的時候，毛利率也沒有低於 {g23:.0f}%，這就是定價能力的證據。財務看 EPS 從 2021 年 {eps[2021]:.0f} 元成長到 2025 年 {eps[2025]:.0f} 元。最重要的是最後一題：寫下會讓你錯的情境，以及每個情境要追蹤的數字。之後股價下跌時，就用提示詞 5 檢查這些數字。ROE 和毛利率警戒線留空，請大家自己查、自己訂。</aside>
+<p class="src">資料：用提示詞 4 查詢的 AI 回答（2026/12/12），引用 TrendForce、公司法說會與財報；季毛利率、營益率已和公司季報核對，其他數字請點 AI 附的來源再核對。教學舉例，非買賣建議。</p>
+<aside>約 3 分鐘。這是把提示詞 4 用在台積電的結果，照提示詞的四段整理重點。一、產業：純晶圓代工，AI 帶動先進製程和先進封裝，屬於結構性成長，但消費電子仍有循環。二、競爭力：護城河要有證據，市占 74%、第二名只有 5.4%；毛利率 66% 是聯電、中芯的兩倍；左圖是 2021 年以來每季毛利率，連 2023 年景氣下行、EPS 年減 {abs(yoy23):.0f}% 時都沒有低於 {g23:.0f}%。三、財務：ROE 26% 到 40%，負債比約 30%，自由現金流充足，配息持續調升。四、最重要的是會讓我錯的情境，以及每個情境要追蹤的數字，例如毛利率跌破公司長期目標 56%。這些數字就是之後股價下跌時，用提示詞 5 檢查的內容。提醒：AI 的數字一定要點來源核對，這頁的季毛利率我已經用公司季報核對過。</aside>
 </section>
 '''
 open(B+'w2new/project/slides/ql-left-ex.html','w').write(html)
