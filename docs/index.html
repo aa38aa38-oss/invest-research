@@ -35,7 +35,7 @@ summary .tag{margin-left:auto;font-size:12px;font-weight:700;color:var(--teal);w
 pre{white-space:pre-wrap;word-break:break-word;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:inherit;font-size:15px;line-height:1.7;margin:0}
 .fill{background:var(--gold2);color:#13233A;border-radius:4px;padding:0 3px;font-weight:700}
 .blank{background:#F6D7D2;color:#7A2A1E;border-radius:4px;padding:0 3px;font-weight:700}
-.btn{display:block;width:100%;margin-top:10px;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn{display:block;width:100%;margin:0 0 12px;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer}
 .btn.ok{background:var(--teal);color:#fff}
 ol,ul{padding-left:22px;margin:6px 0}
 li{margin:4px 0}
@@ -193,7 +193,7 @@ function render(){
  let out='',g='';
  P.forEach((x,i)=>{
   if(x.g!==g){g=x.g;out+='<h2>'+g+'</h2>'}
-  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開以複製提示詞 ▾</span><span class="o2">收合 ▴</span></span><span class="tag">'+x.tag+'</span></summary><div class="body"><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre><button class="btn" data-i="'+i+'">複製這段提示詞</button></div></details>';
+  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開以複製提示詞 ▾</span><span class="o2">收合 ▴</span></span><span class="tag">'+x.tag+'</span></summary><div class="body"><button class="btn" data-i="'+i+'">複製這段提示詞</button><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
  });
  document.getElementById('list').innerHTML=out;
 }
