@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投資課程 AI 提示詞</title>
+<meta name="description" content="投資課程第 2 週：選股、量化、質化、估值的 AI 提示詞，輸入股票後一鍵複製。">
+<style>
+:root{--bg:#F5F1E8;--card:#FFFDF8;--ink:#13233A;--muted:#5A6678;--gold:#8A5A10;--gold2:#E0AE52;--line:#DDD4C2;--teal:#276C67;--code:#F3EEE3;}
+@media (prefers-color-scheme: dark){:root{--bg:#101A2A;--card:#182538;--ink:#EEE8DC;--muted:#A9B4C4;--gold:#E8BC6A;--gold2:#E0AE52;--line:#2C3B52;--teal:#5FB3AC;--code:#0E1724;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.65;font-size:17px}
+.wrap{max-width:820px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:26px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+details.box{padding:0}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--line)}
+label{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
+input{width:100%;font-size:18px;padding:10px 12px;border:2px solid var(--gold2);border-radius:10px;background:var(--card);color:var(--ink)}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+h2{font-size:20px;margin:28px 0 8px;color:var(--gold)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary .no{color:var(--gold);min-width:2em}
+summary .tag{margin-left:auto;font-size:12px;font-weight:700;color:var(--teal);white-space:nowrap}
+.body{padding:0 16px 16px}
+.when{font-size:15px;color:var(--muted);margin:0 0 10px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:inherit;font-size:15px;line-height:1.7;margin:0}
+.fill{background:var(--gold2);color:#13233A;border-radius:4px;padding:0 3px;font-weight:700}
+.blank{background:#F6D7D2;color:#7A2A1E;border-radius:4px;padding:0 3px;font-weight:700}
+.btn{display:block;width:100%;margin-top:10px;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ok{background:var(--teal);color:#fff}
+ol,ul{padding-left:22px;margin:6px 0}
+li{margin:4px 0}
+.warn{border-left:6px solid var(--gold2)}
+.foot{font-size:13px;color:var(--muted);margin-top:32px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>投資課程 AI 提示詞</h1>
+<p class="sub">第 2 週：選股、量化分析、質化分析、估值。先輸入股票，再按「複製」，貼到 AI 使用。</p>
+
+<div class="sticky">
+<label for="stock">股票名稱與代號</label>
+<input id="stock" placeholder="例如：聯發科 2454" autocomplete="off">
+<div class="hint">輸入後，下面所有提示詞會自動帶入。<span class="blank">紅底</span>的地方要自己改。</div>
+</div>
+
+<details class="box warn" open>
+<summary><span class="no">？</span>使用方式（第一次請先看）</summary>
+<div class="body">
+<ol>
+<li><b>選 AI：</b>ChatGPT、Claude、Gemini 都可以，但一定要開啟<b>「網路搜尋」</b>功能（或「深度研究」），AI 才查得到最新數字。</li>
+<li><b>輸入股票：</b>在上方輸入名稱和代號，例如「聯發科 2454」。</li>
+<li><b>複製貼上：</b>按提示詞下方的「複製」，貼到 AI 對話框送出。</li>
+<li><b>檢查：</b>重要數字一定要點開來源核對，特別是 EPS 預估、營收、毛利率。AI 會把數字寫錯，甚至編造。</li>
+<li><b>記錄：</b>把結果填進「一頁研究表」，下個月用同一個提示詞再查一次，比較變化。</li>
+</ol>
+<p><b>為什麼要這樣寫提示詞？</b>每個提示詞都要求 AI：附來源與資料日期、查不到寫「查無」、用固定表格輸出、不給買賣建議。這樣比較不會被編造的數字誤導，也方便每個月比較。</p>
+<p><b>核對資料去哪裡：</b>公開資訊觀測站（月營收、財報）、公司法說會簡報、證交所與櫃買中心；分析師預估可搜尋「股票名稱 FactSet EPS 預估」的新聞。</p>
+</div>
+</details>
+
+<div id="list"></div>
+
+<p class="foot">本頁為投資教育用途，提示詞與 AI 的回答都不構成任何買賣建議；歷史數據不代表未來報酬。</p>
+</div>
+
+<script>
+const P=[
+{g:'選股',no:'1',t:'右側條件檢查：營收、預估 EPS、股價',tag:'選股',
+w:'找到一檔有興趣的股票時，先檢查它是否符合「正在變好」的三個條件。',
+p:`你是台股研究助理。今天是 {日期}。請上網查詢 {股票} 的最新公開資料，檢查以下三個條件。每一項都要附上數字、資料月份、來源網址；查不到就寫「查無」，不要推估。
+
+1. 營收：列出最近 3 個月的月營收。3 個月合計，是否大於等於過去 24 個月內任何連續 3 個月的合計？（是 = 營收創 2 年新高）
+   另外列出：最近 3 個月合計的年增率、最近 12 個月合計的年增率。
+2. 分析師預估 EPS：1～6 月看今年、7～12 月看明年。目前市場對該年度 EPS 的預估是多少（共識值，或列出多家券商）？約 6 個月前的預估是多少？變化幅度是否 ≥ +3%？
+3. 股價：最近收盤價，以及 6 個月前的收盤價（還原權息）。現在是否比 6 個月前高？
+
+輸出格式（表格）：
+| 條件 | 數字 | 資料日期 | 是否符合 | 來源 |
+最後一行寫：三個條件符合幾個。
+只陳述數據，不要給買賣建議。`},
+{g:'量化分析',no:'2',t:'財報體檢：近 8 季與月營收',tag:'量化',
+w:'通過選股條件後，看懂 EPS 是怎麼來的、獲利能力是變好還是變差。',
+p:`請上網查詢 {股票} 最近 8 季的財報，製作表格：
+| 季度 | 營收(億元) | 營收年增率 | 毛利率 | 營業利益率 | 稅後淨利率 | EPS |
+
+再列出最近 12 個月的月營收與年增率：
+| 月份 | 月營收(億元) | 年增率 |
+
+然後回答：
+1. 營收成長來自「量」增加、「價」提高，還是產品組合改變？
+2. 毛利率、營業利益率的趨勢是往上、持平還是往下？公司在法說會怎麼解釋？
+3. 有沒有一次性的收入或費用（業外收益、處分資產、匯兌）影響 EPS？影響多少？
+4. 下一次月營收與季報的公布日期。
+
+每個數字附資料期間與來源；查不到寫「查無」，不要推估。不要給買賣建議。`},
+{g:'質化分析',no:'3',t:'質化快速檢查（右側用，5 題）',tag:'質化・快速',
+w:'右側交易用：數字已經在變好，用 5～10 分鐘確認成長能不能持續、有沒有紅燈。',
+p:`我正在研究 {股票}，它最近營收與獲利預估都在成長。請上網查最新資料，用簡短條列回答下面五題，每題 3 行以內，並附來源與日期：
+
+1. 成長的原因是什麼？屬於長期趨勢（結構性成長）、景氣循環的高峰，還是一次性的訂單？判斷依據是什麼？
+2. 主要產品與客戶：前幾大營收來源各占多少？是否過度依賴單一客戶？
+3. 財務紅燈：自由現金流是否連續為負？負債比多少？是否經常增資或發行可轉債？
+4. 主要風險：未來 1 年最可能讓成長中斷的事是什麼？
+5. 用一句話寫出「看好的理由」，以及「出現什麼數字代表這個理由消失」（例如：月營收年增率連續 2 個月轉負）。
+
+最後給一個總結：綠燈／黃燈／紅燈，並說明原因。不要給買賣建議。`},
+{g:'質化分析',no:'4',t:'質化深度研究（左側核心持股用）',tag:'質化・深度',
+w:'只用在你打算長期持有、下跌時願意加碼的少數「核心持股」。要全部答完、能說服自己才算通過。',
+p:`請以產業分析師的角度，上網查詢 {股票} 最新的年報、法說會簡報與新聞，完成下列研究。每一點附來源與資料日期，查不到寫「查無」。
+
+一、產業
+1. 所在產業與產業鏈位置（上游／中游／下游）
+2. 產業未來 3～5 年的需求成長來源與預估規模
+3. 產業屬於結構性成長、穩定成長，還是景氣循環？
+
+二、競爭力（護城河）
+4. 市占率與主要競爭對手比較，用表格：| 公司 | 市占 | 毛利率 | 營業利益率 |
+5. 競爭優勢屬於哪一種：技術領先、規模成本、品牌、轉換成本、網路效應、特許執照？證據是什麼？
+6. 過去 5 年毛利率與 ROE 是否穩定在高水準？列出每年數字。
+
+三、經營者與財務
+7. 經營團隊與大股東：過去紀錄、是否有誠信疑慮
+8. 現金流、負債、股利政策
+
+四、長期看好的理由與風險
+9. 用 3 點寫出「未來 5 年仍會領先」的理由
+10. 列出 3 個可能讓這個判斷錯誤的情境，以及每個情境要追蹤的指標
+
+最後：這家公司是否適合當「長期核心持股」？分別列出支持與反對的理由。不要給買賣建議。`},
+{g:'質化分析',no:'5',t:'左側護欄檢查：下跌時理由還在嗎？',tag:'左側・護欄',
+w:'核心持股下跌、想加碼之前先檢查。營收和 EPS 預估都沒壞才考慮加碼；兩項都壞就不加。',
+p:`{股票} 的股價從近 12 個月高點下跌了約 [＿＿]%。請上網查最新資料，判斷這次下跌是「市場殺估值」還是「基本面轉壞」：
+
+1. 最近 3 個月月營收合計的年增率，是否仍 ≥ 0？
+2. 分析師對今年、明年 EPS 的預估，跟 6 個月前相比是上修還是下修？幅度多少？
+3. 下跌期間有什麼新聞或公司公告？是公司自己的問題，還是整體市場或產業？
+4. 我當初看好的理由是：[＿＿＿＿]。這個理由現在還成立嗎？
+
+輸出格式：
+| 檢查項目 | 結果 | 數據與日期 | 來源 |
+結論三選一：通過（營收、預估都沒壞）／警示（一項壞）／不通過（兩項都壞）。
+查不到寫「查無」，不要推估。不要給買賣建議。`},
+{g:'估值',no:'6',t:'估值：PE 三把尺與合理價區間',tag:'估值',
+w:'判斷現在的股價貴不貴、還有多少空間。估值是過濾，不是買進理由。',
+p:`請上網查詢 {股票} 的資料，每項附來源與日期，查不到寫「查無」：
+1. 最近收盤價
+2. 市場對今年、明年 EPS 的預估（共識值；若有多家，列最高、最低、中位數）
+3. 過去 5 年的本益比區間：最低、中位數、最高（用當年實際 EPS 計算）
+4. 3～5 家主要同業目前的本益比
+5. 明年 EPS 成長率，以及 PEG（本益比 ÷ 成長率%）
+
+接著用表格算出合理價區間：
+| 情境 | 明年 EPS | 本益比 | 價格 | 和現價差距 |
+悲觀：EPS 用最低預估、本益比用歷史低檔
+中性：EPS 用中位數、本益比用歷史中位數
+樂觀：EPS 用最高預估、本益比用歷史高檔
+
+最後說明：目前股價落在哪個區間？用了哪些假設？哪一個假設最容易出錯？不要給買賣建議。`},
+{g:'估值',no:'7',t:'每月 EPS 預估追蹤（貼到試算表）',tag:'每月記錄',
+w:'每月固定查一次，貼到 Google 試算表，就能看出分析師是在上修還是下修。',
+p:`今天是 {日期}。請上網查 {股票} 最新的分析師 EPS 預估，依下面固定格式輸出，欄位之間用 Tab 分隔（不要用表格、不要加說明），方便我直接貼到試算表：
+
+日期	股票	預估年度	共識EPS(中位數)	最高	最低	券商家數	約1個月前的共識	變化%	資料來源	近一個月重要事件(20字內)
+
+規則：
+1. 1～6 月輸出今年一行；7～12 月輸出今年、明年各一行。
+2. 查不到的欄位寫「查無」，不要推估。
+3. 只輸出資料列，第一次使用時才加上標題列。`}
+];
+const today=()=>{const d=new Date();return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const inp=document.getElementById('stock');
+try{inp.value=localStorage.getItem('stock')||''}catch(e){}
+function text(p){const s=inp.value.trim()||'（股票名稱與代號）';return p.replace(/\{股票\}/g,s).replace(/\{日期\}/g,today())}
+function html(p){const s=esc(inp.value.trim()||'（股票名稱與代號）');return esc(p).replace(/\{股票\}/g,'<span class="fill">'+s+'</span>').replace(/\{日期\}/g,'<span class="fill">'+today()+'</span>').replace(/\[＿+\]/g,m=>'<span class="blank">'+m+'</span>')}
+function render(){
+ let out='',g='';
+ P.forEach((x,i)=>{
+  if(x.g!==g){g=x.g;out+='<h2>'+g+'</h2>'}
+  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="tag">'+x.tag+'</span></summary><div class="body"><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre><button class="btn" data-i="'+i+'">複製這段提示詞</button></div></details>';
+ });
+ document.getElementById('list').innerHTML=out;
+}
+function copy(t,b){
+ const done=()=>{b.textContent='已複製，貼到 AI 即可';b.classList.add('ok');setTimeout(()=>{b.textContent='複製這段提示詞';b.classList.remove('ok')},2000)};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,()=>fb(t,done))}else fb(t,done);
+}
+function fb(t,done){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){alert('請長按提示詞手動複製')}a.remove()}
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.btn');if(b)copy(text(P[b.dataset.i].p),b)});
+inp.addEventListener('input',()=>{try{localStorage.setItem('stock',inp.value)}catch(e){}document.querySelectorAll('details').forEach((d,i)=>{});const open=[...document.querySelectorAll('#list details')].map(d=>d.open);render();document.querySelectorAll('#list details').forEach((d,i)=>d.open=open[i])});
+render();
+</script>
+</body>
+</html>
