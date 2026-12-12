@@ -42,20 +42,20 @@ write('m-intro',f'''<section id="m-intro">
 <p class="eye">奇鋐 ｜ 公司介紹</p>
 <h2>奇鋐 3017：做散熱的電子零組件廠，AI 伺服器是主要動能</h2>
 <div class="row">
-<div class="card in" style="--i:0;flex:0.8"><p class="tag">產業與業務</p><p class="txt">電子零組件的散熱產業，位在產業鏈中游：把散熱零件和模組賣給伺服器、筆電與網通設備的組裝廠和品牌。</p></div>
+<div class="card in" style="--i:0;flex:0.8"><p class="tag">產業與業務</p><p class="txt">電子零組件的散熱產業，位在產業鏈中游：把散熱零件、模組和機殼賣給伺服器、筆電的組裝廠和品牌。伺服器應用占營收 66%（2026 上半年，去年同期 48%）。</p></div>
 <div style="flex:1.4">
 <table>
-<tr><th style="width:36%">主要產品</th><th style="width:16%;text-align:right">營收占比</th><th style="width:48%">未來成長動能</th></tr>
-<tr><td>散熱模組（熱導管、均熱片）</td><td style="text-align:right">[__]%</td><td>晶片功耗愈來愈高</td></tr>
-<tr><td>水冷（冷板、分歧管、快接頭）</td><td style="text-align:right">[__]%</td><td>AI 機櫃從氣冷轉水冷</td></tr>
-<tr><td>系統風扇</td><td style="text-align:right">[__]%</td><td>伺服器出貨量</td></tr>
-<tr><td>機殼與機構件</td><td style="text-align:right">[__]%</td><td>伺服器出貨量</td></tr>
+<tr><th style="width:34%">產品（2026Q2）</th><th style="width:14%;text-align:right">占比</th><th style="width:52%">未來成長動能</th></tr>
+<tr><td>散熱（氣冷模組、風扇、水冷冷板與分歧管）</td><td style="text-align:right">62%</td><td>AI 晶片功耗變高，散熱從氣冷轉水冷</td></tr>
+<tr><td>機殼（伺服器機殼、機構件）</td><td style="text-align:right">21%</td><td>AI 伺服器出貨；上半年機殼營收年增 134%</td></tr>
+<tr><td>系統組裝</td><td style="text-align:right">9%</td><td>跟著伺服器客戶的專案</td></tr>
+<tr><td>轉軸（筆電、手機）</td><td style="text-align:right">8%</td><td>消費性電子需求</td></tr>
 </table>
 </div>
 </div>
 <div class="key"><p class="txt"><span class="b">營收：</span>2024 年 {f0(rv24)} 億 → 2025 年 {f0(rv25)} 億（{sg((rv25/rv24-1)*100)}%）；2026 年 1～11 月 {f0(rv26)} 億，比去年同期 {sg((rv26/rv25p-1)*100)}%。</p></div>
-<p class="src">營收：公開資訊觀測站月營收。產品分類依公司公開資料整理；營收占比 [__] 請用提示詞 1 查詢後填入，並到年報或法說簡報核對。教學舉例，非買賣建議。</p>
-<aside>約 2 分鐘。研究一檔股票，第一步先弄清楚它做什麼，這也是提示詞 1 一開始要 AI 回答的部分。奇鋐是散熱廠，產品從傳統的熱導管、均熱片、風扇，到 AI 伺服器用的水冷零件。AI 晶片功耗愈來愈高，氣冷不夠用，水冷的用量和單價都比較高，這是過去兩年營收倍增的主因。營收占比請用提示詞 1 查最新數字。</aside>
+<p class="src">營收：公開資訊觀測站月營收。產品占比：元大投顧報告（2026/09/02，2026Q2）；伺服器占比、機殼年增：公司 2026/08/12 法說會。公司不單獨公布水冷占比。教學舉例，非買賣建議。</p>
+<aside>約 2 分鐘。研究一檔股票，第一步先弄清楚它做什麼，這也是提示詞 1 一開始要 AI 回答的部分。奇鋐是散熱廠，產品從傳統的熱導管、均熱片、風扇，到 AI 伺服器用的水冷零件。AI 晶片功耗愈來愈高，氣冷不夠用，水冷的用量和單價都比較高，這是過去兩年營收倍增的主因。注意：公司不單獨公布水冷占比，因為一個水冷專案會同時包含冷板、分歧管、快接頭，甚至機殼和風扇；可以改看伺服器應用的占比，從去年上半年 48% 升到 66%。</aside>
 </section>
 ''')
 
@@ -187,14 +187,14 @@ write('m-qual',f'''<section id="m-qual">
 <h2>質化的重點：把故事拆成可以檢查的里程碑</h2>
 <div class="row">
 <div class="card in" style="--i:0"><p class="tag">第 1 題：成長原因</p><p class="txt">AI 晶片功耗變高，散熱從氣冷轉水冷，用量和單價都提高。屬於結構性成長，但跟雲端業者的 AI 資本支出連動，也有景氣成分。</p></div>
-<div class="card in" style="--i:1"><p class="tag">里程碑</p><p class="txt">水冷營收占比是否逐季提高（[__]%）；毛利率能否守住 30%（{gm(2024,3):.1f}% → {gm(2026,3):.1f}%）；營收減速何時結束。</p></div>
+<div class="card in" style="--i:1"><p class="tag">里程碑</p><p class="txt">伺服器營收占比是否續升（上半年 66.1%，去年同期 48.4%）；毛利率能否守住 30%（{gm(2024,3):.1f}% → {gm(2026,3):.1f}%）；營收減速何時結束。</p></div>
 </div>
 <div class="row" style="margin-top:24px">
 <div class="card hl in" style="--i:2"><p class="tag">第 5 題：看好的理由</p><p class="txt">水冷滲透率持續提高，毛利率維持 30% 以上，2027 年 EPS 預估維持上修。</p></div>
 <div class="card hl in" style="--i:3"><p class="tag">第 5 題：理由消失的數字</p><p class="txt">月營收年增率連 2 月轉負；毛利率連 2 季下滑；2027 年 EPS 預估比 6 個月前下修。</p></div>
 </div>
-<p class="src">毛利率為公司季報（2024Q3、2026Q3）。水冷占比請用提示詞 1、3 查詢後填入。理由消失的數字是教學示範，請依自己的研究調整。</p>
-<aside>約 2 分鐘。質化不是聽故事，而是把故事拆成可以檢查的里程碑。奇鋐的故事是水冷：要看水冷占比有沒有繼續提高、毛利率能不能守住、營收減速什麼時候結束。寫下看好的理由，也寫下「什麼數字出現代表理由消失」。下週講賣出時，這就是出場條件之一。</aside>
+<p class="src">毛利率為公司季報（2024Q3、2026Q3）；伺服器占比為公司 2026/08/12 法說會。公司不單獨公布水冷占比。理由消失的數字是教學示範，請依自己的研究調整。</p>
+<aside>約 2 分鐘。質化不是聽故事，而是把故事拆成可以檢查的里程碑。奇鋐的故事是水冷：要看伺服器營收占比有沒有繼續提高（公司不單獨公布水冷占比）、毛利率能不能守住、營收減速什麼時候結束。寫下看好的理由，也寫下「什麼數字出現代表理由消失」。下週講賣出時，這就是出場條件之一。</aside>
 </section>
 ''')
 def vrow(d,p,lab,pe,hl=False):
