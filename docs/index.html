@@ -21,7 +21,12 @@ input{width:100%;font-size:18px;padding:10px 12px;border:2px solid var(--gold2);
 .hint{font-size:13px;color:var(--muted);margin-top:6px}
 h2{font-size:20px;margin:28px 0 8px;color:var(--gold)}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
-summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:17px;list-style:none;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.open{font-size:14px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--ink);color:var(--bg);white-space:nowrap}
+.open .o2{display:none}details[open] .open{background:var(--line);color:var(--ink)}details[open] .open .o1{display:none}details[open] .open .o2{display:inline}
+.inrow{display:flex;gap:8px}.inrow input{flex:1;min-width:0}
+.go{font-size:17px;font-weight:700;padding:0 18px;border:0;border-radius:10px;background:var(--gold2);color:#13233A;cursor:pointer;white-space:nowrap}
+.done{font-size:14px;font-weight:700;color:var(--teal);margin-top:6px;min-height:1em}
 summary::-webkit-details-marker{display:none}
 summary .no{color:var(--gold);min-width:2em}
 summary .tag{margin-left:auto;font-size:12px;font-weight:700;color:var(--teal);white-space:nowrap}
@@ -45,8 +50,9 @@ li{margin:4px 0}
 
 <div class="sticky">
 <label for="stock">股票名稱與代號</label>
-<input id="stock" placeholder="例如：聯發科 2454" autocomplete="off">
-<div class="hint">輸入後，下面所有提示詞會自動帶入。<span class="blank">紅底</span>的地方要自己改。</div>
+<form id="f" class="inrow" autocomplete="off"><input id="stock" placeholder="例如：聯發科 2454" enterkeyhint="done"><button class="go" type="submit">確認</button></form>
+<div class="done" id="done"></div>
+<div class="hint">輸入後按「確認」或 Enter，下面所有提示詞會帶入這檔股票。<span class="blank">紅底</span>的地方要自己改。</div>
 </div>
 
 <details class="box warn" open>
@@ -183,7 +189,7 @@ function render(){
  let out='',g='';
  P.forEach((x,i)=>{
   if(x.g!==g){g=x.g;out+='<h2>'+g+'</h2>'}
-  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="tag">'+x.tag+'</span></summary><div class="body"><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre><button class="btn" data-i="'+i+'">複製這段提示詞</button></div></details>';
+  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開以複製提示詞 ▾</span><span class="o2">收合 ▴</span></span><span class="tag">'+x.tag+'</span></summary><div class="body"><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre><button class="btn" data-i="'+i+'">複製這段提示詞</button></div></details>';
  });
  document.getElementById('list').innerHTML=out;
 }
@@ -193,7 +199,9 @@ function copy(t,b){
 }
 function fb(t,done){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){alert('請長按提示詞手動複製')}a.remove()}
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.btn');if(b)copy(text(P[b.dataset.i].p),b)});
-inp.addEventListener('input',()=>{try{localStorage.setItem('stock',inp.value)}catch(e){}document.querySelectorAll('details').forEach((d,i)=>{});const open=[...document.querySelectorAll('#list details')].map(d=>d.open);render();document.querySelectorAll('#list details').forEach((d,i)=>d.open=open[i])});
+function apply(){try{localStorage.setItem('stock',inp.value)}catch(e){}const open=[...document.querySelectorAll('#list details')].map(d=>d.open);render();document.querySelectorAll('#list details').forEach((d,i)=>d.open=open[i])}
+inp.addEventListener('input',()=>{apply();document.getElementById('done').textContent=''});
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();apply();inp.blur();const s=inp.value.trim();document.getElementById('done').textContent=s?'✓ 已帶入「'+s+'」，請往下點開提示詞複製':'請先輸入股票名稱或代號';});
 render();
 </script>
 </body>
