@@ -42,6 +42,12 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--code);border:1px
 ol,ul{padding-left:22px;margin:6px 0}
 li{margin:4px 0}
 .warn{border-left:6px solid var(--gold2)}
+.link{display:block;text-align:center;text-decoration:none;font-size:17px;font-weight:700;padding:12px;border-radius:10px;background:var(--gold2);color:#13233A;margin:8px 0}
+.link.sec{background:transparent;border:2px solid var(--gold2);color:var(--ink)}
+.steps h3{font-size:17px;margin:18px 0 6px;color:var(--ink)}
+.steps .note{font-size:15px;color:var(--muted);background:var(--code);border-radius:10px;padding:10px 12px;margin:8px 0}
+pre.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;white-space:pre;overflow:auto;max-height:420px;word-break:normal}
+kbd{font-family:inherit;font-size:14px;background:var(--code);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 .foot{font-size:13px;color:var(--muted);margin-top:32px}
 </style>
 </head>
@@ -63,7 +69,7 @@ li{margin:4px 0}
 <ol>
 <li><b>選 AI：</b>ChatGPT、Claude、Gemini 都可以，但一定要開啟<b>「網路搜尋」</b>功能（或「深度研究」），AI 才查得到最新數字。</li>
 <li><b>輸入股票：</b>在上方輸入名稱和代號，例如「聯發科 2454」。</li>
-<li><b>複製貼上：</b>按提示詞下方的「複製」，貼到 AI 對話框送出。</li>
+<li><b>複製貼上：</b>按金色「複製提示詞」，貼到 AI 對話框送出；想先看內容就點「點開看提示詞」。</li>
 <li><b>檢查：</b>重要數字一定要點開來源核對，特別是 EPS 預估、營收、毛利率。AI 會把數字寫錯，甚至編造。</li>
 <li><b>記錄：</b>把結果填進「一頁研究表」，下個月用同一個提示詞再查一次，比較變化。</li>
 </ol>
@@ -73,6 +79,903 @@ li{margin:4px 0}
 </details>
 
 <div id="list"></div>
+
+<h2>持股追蹤試算表</h2>
+<div class="box">
+<p style="margin-top:0">每天自動抓持股的<b>月營收、預估 EPS、股價</b>，並算出三個選股條件（營收創新高、分析師上修、股價在漲）。先建立自己的副本，再照下面步驟設定一次，之後每天自動更新。</p>
+<a class="link" href="https://docs.google.com/spreadsheets/d/1y4mEkFM1Ofj8Ih8dXMRi7XQGhM0ppr6MiSpneqkDze4/copy" target="_blank" rel="noopener">① 建立我的副本</a>
+<a class="link sec" href="https://docs.google.com/spreadsheets/d/1y4mEkFM1Ofj8Ih8dXMRi7XQGhM0ppr6MiSpneqkDze4/edit?gid=3#gid=3" target="_blank" rel="noopener">先看範本（唯讀）</a>
+<p class="hint">需要登入 Google 帳號。設定 Apps Script 請用<b>電腦瀏覽器</b>，手機 App 沒有這個功能；設定好之後，用手機看結果沒問題。</p>
+</div>
+
+<details class="box">
+<summary><span class="no">📋</span>完整設定步驟（第一次請照著做）<span class="open"><span class="o1">點開看步驟 ▾</span><span class="o2">收合 ▴</span></span></summary>
+<div class="body steps">
+<h3>一、建立副本、輸入持股</h3>
+<ol>
+<li>按上方「① 建立我的副本」，Google 會問「要複製這份文件嗎？」→ 按「建立副本」。副本會存到你自己的雲端硬碟，名稱開頭是「副本 -」，可以自己改名。</li>
+<li>在副本下方點「台股持股」分頁，把 A 欄的範例代號換成你的持股（黃底的格子可以輸入），一列一檔，最多 30 檔。B 欄名稱會自動填入。</li>
+<li>有美股的話，填在「美股持股」分頁，例如 NVDA。沒有可以留空。</li>
+</ol>
+
+<h3>二、確認或貼上 Apps Script 程式（只做一次）</h3>
+<ol>
+<li>在副本上方選單按「<b>擴充功能</b>」→「<b>Apps Script</b>」，會開一個新分頁。</li>
+<li>看左邊「檔案」清單裡的 <b>.gs 檔</b>，點開看內容：
+<ul>
+<li>第一行附近寫著「持股追蹤：每日自動抓取預估 EPS、月營收、股價資料」→ 程式已經跟著副本複製過來，<b>直接跳到第 4 步</b>。</li>
+<li>只有 <code>function myFunction() { }</code> 或是空白 → 繼續第 3 步。</li>
+</ul></li>
+<li>貼上程式碼：
+<ul>
+<li>點進那個 .gs 檔（通常叫「程式碼.gs」），按 <kbd>Ctrl</kbd>+<kbd>A</kbd>（Mac 用 <kbd>⌘</kbd>+<kbd>A</kbd>）全選，按 <kbd>Delete</kbd> 刪光。</li>
+<li>回到本頁，按下方「<b>複製程式碼</b>」。</li>
+<li>回到 Apps Script，按 <kbd>Ctrl</kbd>+<kbd>V</kbd>（Mac 用 <kbd>⌘</kbd>+<kbd>V</kbd>）貼上。</li>
+<li>按上方的磁碟圖示「<b>儲存專案</b>」（或 <kbd>Ctrl</kbd>+<kbd>S</kbd>）。檔名旁邊的圓點消失就是存好了。</li>
+</ul></li>
+<li>回到試算表分頁，按 <kbd>F5</kbd> 重新整理。等 5～10 秒，上方選單列最右邊（「說明」旁邊）會出現「<b>持股資料</b>」選單。</li>
+</ol>
+<div class="note">沒看到「持股資料」？確認程式有按儲存，再重新整理一次；還是沒有，就回 Apps Script 確認貼上的是完整程式碼（最後一行是 <code>}</code>）。</div>
+
+<h3>三、第一次執行與授權</h3>
+<ol>
+<li>按「<b>持股資料</b>」→「<b>立即更新全部</b>」。</li>
+<li>跳出「需要授權」→ 按「<b>確定</b>」或「<b>審查權限</b>」→ 選你自己的 Google 帳號。</li>
+<li>如果出現「<b>Google 尚未驗證這個應用程式</b>」：按左下角「<b>進階</b>」→「<b>前往「…」（不安全）</b>」。<br>會出現這個畫面，是因為這是你自己副本裡的程式，沒有送 Google 審查；程式內容就是本頁公開的這份。</li>
+<li>看權限清單：查看和編輯你的試算表、連線到外部服務（抓營收、EPS、股價）、在你不在時執行（每日排程）。如果有勾選框，全部勾選，再按「<b>允許</b>」。</li>
+<li>授權完成後，<b>再按一次</b>「持股資料」→「立即更新全部」。第一次要補抓約 39 個月的營收，約 180 次網路請求，通常幾分鐘內完成。</li>
+<li>完成後點「<b>台股總覽</b>」分頁看結果；如果有錯，「<b>執行紀錄</b>」分頁會寫原因。</li>
+</ol>
+
+<h3>四、開啟每日自動更新</h3>
+<ol>
+<li>按「<b>持股資料</b>」→「<b>開啟每日自動更新</b>」。右下角會顯示「已開啟每日自動更新：每天台北時間 7:00～8:00 之間…」。</li>
+<li>想改時間：到「<b>設定</b>」分頁改「每日更新時間」（例如 18 代表 18:00～19:00），改完要<b>再按一次</b>「開啟每日自動更新」才會生效。</li>
+<li>確認有開：回 Apps Script，左邊鬧鐘圖示「<b>觸發條件</b>」裡應該有 <code>dailyTW</code>、<code>dailyUS</code> 兩個。</li>
+<li>不想用了：「持股資料」→「關閉每日自動更新」。</li>
+</ol>
+
+<h3>五、選填：API 金鑰（只看台股可以跳過）</h3>
+<ul>
+<li><b>Alpha Vantage 金鑰</b>：美股預估 EPS 的備援，到 alphavantage.co 免費申請。</li>
+<li><b>FinMind token</b>：台股股價的備援，到 finmindtrade.com 免費註冊，可不填。</li>
+<li>設定方式：「持股資料」→「設定 API 金鑰」，依序貼上；留空按確定代表不變更。金鑰存在程式的私人設定裡，不會出現在試算表上。</li>
+</ul>
+
+<h3>六、看懂「台股總覽」</h3>
+<ul>
+<li>每檔一列，條件成立顯示 <b>TRUE</b>。</li>
+<li><b>營收創24月新高</b>：最近 3 個月營收合計 ≥ 過去 24 個月內任何連續 3 個月合計。</li>
+<li><b>上修達門檻</b>：同一年度預估 EPS，最新 ÷ 約 6 個月前 − 1 ≥ 3%。1～6 月看今年、7～12 月看明年。</li>
+<li><b>股價在漲</b>：還原收盤價高於 26 週（182 天）前。</li>
+<li><b>進場訊號（EPS 版）</b>：有分析師追蹤，且上面三個都成立。</li>
+<li><b>賣出訊號</b>：營收連 2 個月減速，或預估 EPS 比 6 個月前下修超過 10%（第 3 週會詳細講）。</li>
+<li>門檻可以在「設定」分頁調整；每個欄位的完整定義在「說明」分頁。</li>
+</ul>
+<div class="note"><b>「上修」會先顯示「累積中」</b>：要跟約 6 個月前的紀錄比，所以從你開始記錄起，大約 6 個月後才算得出來。在那之前，可以先看「近期上修人數」「近期下修人數」。</div>
+
+<h3>常見問題</h3>
+<ul>
+<li><b>「執行紀錄」停在「執行中…」</b>：那次超過 Apps Script 的 6 分鐘上限被中斷，再按一次「立即更新全部」即可。</li>
+<li><b>某個數字沒更新</b>：資料網站偶爾改版或擋連線，「執行紀錄」會寫原因，總覽會沿用上一次成功的資料。</li>
+<li><b>分頁顏色</b>：黃色分頁可以輸入或調整，綠色分頁是結果；其餘分頁是程式寫入的原始資料與中間計算，<b>不要手動修改</b>。</li>
+</ul>
+</div>
+</details>
+
+<details class="box">
+<summary><span class="no">&lt;/&gt;</span>Apps Script 程式碼（第二步要貼的）<span class="open"><span class="o1">點開看程式碼 ▾</span><span class="o2">收合 ▴</span></span><button class="qc" type="button" id="gscopy">複製程式碼</button></summary>
+<div class="body">
+<p class="when">共 806 行。按「複製程式碼」會複製全部內容，不用自己選取。也可以在 <a href="https://github.com/aa38aa38-oss/invest-research/blob/main/sheet/%E6%8C%81%E8%82%A1%E8%B3%87%E6%96%99%E6%9B%B4%E6%96%B0.gs" target="_blank" rel="noopener">GitHub</a> 看同一份檔案。</p>
+<pre class="code" id="gs">/**
+ * 持股追蹤：每日自動抓取預估 EPS、月營收、股價資料
+ * 搭配 Google 試算表「持股追蹤：預估EPS與月營收」使用。
+ *
+ * 資料來源（依優先順序）
+ *   台股月營收      公開資訊觀測站「每月營業收入彙總表」（mopsov.twse.com.tw），一頁含全部上市或上櫃公司，
+ *                  同時有當月與去年同月，所以抓 27 個月份頁面就有 39 個月的歷史；已抓過的月份不重抓。
+ *                  失敗時改用證交所／櫃買中心 OpenAPI（只有最新一個月）。
+ *   台股預估 EPS    鉅亨網轉載的 FactSet 共識預估
+ *   台股股價        Yahoo Finance 還原收盤價；失敗時改用 FinMind 收盤價＋除權息資料自行還原
+ *   美股預估 EPS    StockAnalysis.com（S&amp;P Global 共識）→ Alpha Vantage（需免費金鑰）
+ *                  （不用 Nasdaq：從 Google 伺服器連過去不會回應，會耗光 6 分鐘）
+ *
+ * 選單「持股資料」：立即更新、開啟／關閉每日自動更新、設定 API 金鑰
+ */
+
+const TZ = &#x27;Asia/Taipei&#x27;;
+const UA = &#x27;Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36&#x27;;
+const FM = &#x27;https://api.finmindtrade.com/api/v4/data&#x27;;
+const MOPS = &#x27;https://mopsov.twse.com.tw/nas/t21/&#x27;;
+const N = {
+  twHold: &#x27;台股持股&#x27;, usHold: &#x27;美股持股&#x27;, cfg: &#x27;設定&#x27;,
+  twRev: &#x27;台股月營收&#x27;, twEps: &#x27;台股EPS紀錄&#x27;, twPx: &#x27;台股股價&#x27;,
+  usEps: &#x27;美股EPS紀錄&#x27;, log: &#x27;執行紀錄&#x27;
+};
+const MAX_STOCKS = 30;
+const REV_MONTHS = 39;          // 營收計算表需要的月數（當月往回 38 個月）
+const MAX_MOPS_PAGES = 30;      // 每次最多補抓幾個月份（每個月份 4 個頁面）
+const TIME_LIMIT_MS = 330000;   // Apps Script 單次最多 6 分鐘，留一點緩衝
+
+let START_ = Date.now();
+let CUR_ = null;
+
+/* ---------------- 選單 ---------------- */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu(&#x27;持股資料&#x27;)
+    .addItem(&#x27;立即更新全部&#x27;, &#x27;updateAll&#x27;)
+    .addItem(&#x27;只更新台股&#x27;, &#x27;updateTW&#x27;)
+    .addItem(&#x27;只更新美股&#x27;, &#x27;updateUS&#x27;)
+    .addSeparator()
+    .addItem(&#x27;開啟每日自動更新&#x27;, &#x27;installTrigger&#x27;)
+    .addItem(&#x27;關閉每日自動更新&#x27;, &#x27;removeTriggers&#x27;)
+    .addSeparator()
+    .addItem(&#x27;設定 API 金鑰&#x27;, &#x27;setKeys&#x27;)
+    .addItem(&#x27;重新試探美股來源&#x27;, &#x27;resetSources&#x27;)
+    .addToUi();
+}
+
+function updateAll() {
+  START_ = Date.now();
+  run_(&#x27;台股&#x27;, runTW_);
+  if (elapsed_() &gt; 200000) {
+    log_(&#x27;美股&#x27;, &#x27;&#x27;, [&#x27;台股花了 &#x27; + Math.round(elapsed_() / 1000) + &#x27; 秒，為避免超過 6 分鐘上限，這次先不跑美股。請再按「只更新美股」。&#x27;]);
+    toast_(&#x27;台股完成；美股請再按一次「只更新美股」。&#x27;);
+    return;
+  }
+  run_(&#x27;美股&#x27;, runUS_);
+}
+function updateTW() { START_ = Date.now(); run_(&#x27;台股&#x27;, runTW_); }
+function updateUS() { START_ = Date.now(); run_(&#x27;美股&#x27;, runUS_); }
+
+/** 排程呼叫的函式：台股、美股分開跑，各自有 6 分鐘 */
+function dailyTW() { updateTW(); }
+function dailyUS() { updateUS(); }
+/** 舊版排程名稱，保留相容 */
+function dailyUpdate() { updateAll(); }
+
+function installTrigger() {
+  removeTriggers_();
+  let h = Number(cfg_(&#x27;每日更新時間&#x27;, 7));
+  if (!(h &gt;= 0 &amp;&amp; h &lt;= 23)) h = 7;
+  ScriptApp.newTrigger(&#x27;dailyTW&#x27;).timeBased().everyDays(1).atHour(h).inTimezone(TZ).create();
+  ScriptApp.newTrigger(&#x27;dailyUS&#x27;).timeBased().everyDays(1).atHour(h).inTimezone(TZ).create();
+  toast_(&#x27;已開啟每日自動更新：每天台北時間 &#x27; + h + &#x27;:00～&#x27; + (h + 1) + &#x27;:00 之間，台股、美股各跑一次。&#x27;);
+}
+
+function removeTriggers() {
+  removeTriggers_();
+  toast_(&#x27;已關閉每日自動更新。&#x27;);
+}
+
+function removeTriggers_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if ([&#x27;dailyUpdate&#x27;, &#x27;dailyTW&#x27;, &#x27;dailyUS&#x27;].indexOf(t.getHandlerFunction()) &gt;= 0) ScriptApp.deleteTrigger(t);
+  });
+}
+
+function setKeys() {
+  const ui = SpreadsheetApp.getUi();
+  const p = PropertiesService.getScriptProperties();
+  const a = ui.prompt(&#x27;FinMind token（選填）&#x27;,
+    &#x27;只用在台股股價的備援（Yahoo 抓不到時）。沒有 token 時，Google 伺服器共用的 IP 常被 FinMind 擋下。\n到 finmindtrade.com 免費註冊，登入後在「使用者資訊」複製 token。\n留空按確定代表不變更；輸入「清除」代表刪除。&#x27;, ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() === ui.Button.OK) saveKey_(p, &#x27;FINMIND_TOKEN&#x27;, a.getResponseText());
+  const b = ui.prompt(&#x27;Alpha Vantage 金鑰（建議設定）&#x27;,
+    &#x27;美股的備援來源（StockAnalysis 抓不到時用），資料最完整。到 alphavantage.co 免費申請，每天限 25 次。\n留空按確定代表不變更；輸入「清除」代表刪除。&#x27;, ui.ButtonSet.OK_CANCEL);
+  if (b.getSelectedButton() === ui.Button.OK) saveKey_(p, &#x27;ALPHAVANTAGE_KEY&#x27;, b.getResponseText());
+  toast_(&#x27;金鑰設定完成（存在程式的私人設定裡，不會出現在試算表上）。&#x27;);
+}
+
+function saveKey_(p, name, v) {
+  v = String(v || &#x27;&#x27;).trim();
+  if (v === &#x27;清除&#x27;) p.deleteProperty(name);
+  else if (v) p.setProperty(name, v);
+}
+
+/** 執行一段更新：先寫一列「執行中」，結束後改成結果；如果被 6 分鐘上限中斷，那列會停在「執行中」 */
+function run_(scope, fn) {
+  // Google 的「執行鎖」偶爾會因內部儲存逾時（DEADLINE_EXCEEDED）而出錯；出錯時不中斷，直接照常執行
+  let lock = null, lockNote = &#x27;&#x27;;
+  try {
+    lock = scope === &#x27;台股&#x27; ? LockService.getScriptLock() : LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) { toast_(scope + &#x27;上一次更新還在執行，請稍後再試。&#x27;); return; }
+  } catch (e) {
+    lock = null;
+    lockNote = &#x27;（Google 執行鎖暫時出錯，已略過照常執行：&#x27; + String(e &amp;&amp; e.message || e).slice(0, 80) + &#x27;）&#x27;;
+  }
+  let row = null;
+  try {
+    row = log_(scope, &#x27;&#x27;, [&#x27;執行中…（如果一直停在這裡，代表超過 Apps Script 6 分鐘上限被中斷）&#x27;]);
+    CUR_ = { scope: scope, row: row };
+    const r = fn();
+    if (lockNote) r.msgs.push(lockNote);
+    log_(scope, r.n, r.msgs, row);
+  } catch (e) {
+    log_(scope, &#x27;&#x27;, [&#x27;程式錯誤：&#x27; + (e &amp;&amp; e.stack || e)], row);
+  } finally {
+    CUR_ = null;
+    if (lock) { try { lock.releaseLock(); } catch (e) { /* 鎖會在執行結束時自動釋放 */ } }
+  }
+  toast_(scope + &#x27;更新完成，結果見「執行紀錄」。&#x27;);
+}
+
+/** 把目前進度寫進「執行中」那一列，被中斷時看得出卡在哪一步 */
+function progress_(text) {
+  if (!CUR_) return;
+  log_(CUR_.scope, &#x27;&#x27;, [&#x27;執行中…目前：&#x27; + text + &#x27;（已 &#x27; + Math.round(elapsed_() / 1000) + &#x27; 秒；如果一直停在這裡，代表超過 6 分鐘上限被中斷）&#x27;], CUR_.row);
+}
+
+/* ---------------- 台股 ---------------- */
+
+function runTW_() {
+  const codes = codes_(N.twHold);
+  const msgs = [];
+  if (!codes.length) return { n: 0, msgs: [&#x27;台股持股沒有代號，略過。&#x27;] };
+  const T = today_();
+  const stamp = nowStr_();
+  const info = {};   // code -&gt; { name, market: &#x27;sii&#x27;|&#x27;otc&#x27; }
+
+  // 1. 月營收（公開資訊觀測站），順便取得名稱與上市／上櫃別
+  progress_(&#x27;抓月營收…&#x27;);
+  const rev = mopsRevenue_(codes, T, stamp, info, msgs);
+  // 公開資訊觀測站完全抓不到時，用 OpenAPI 補最新一個月
+  const noRev = codes.filter(function (c) { return !rev.gotLatest[c]; });
+  if (noRev.length) openApiRevenue_(noRev, stamp, info, msgs).forEach(function (r) { rev.rows.push(r); });
+  upsertRevenue_(rev.rows);
+  writeNames_(N.twHold, info);
+
+  // 2. 預估 EPS（鉅亨網 FactSet 共識）
+  progress_(&#x27;抓預估 EPS…&#x27;);
+  const epsRes = fetchAll_(codes.map(function (c) {
+    return &#x27;https://marketinfo.api.cnyes.com/mi/api/v1/financialIndicator/estimateProfit/TWS:&#x27; + encodeURIComponent(c) + &#x27;:STOCK?type=eps&#x27;;
+  }), { &#x27;User-Agent&#x27;: UA }, { json: true });
+  const epsRows = [];
+  codes.forEach(function (c, i) {
+    const r = epsRes[i];
+    if (!r.ok || !r.data || !Array.isArray(r.data.data)) {
+      msgs.push(c + &#x27; 預估EPS：&#x27; + (r.ok ? &#x27;沒有資料（可能沒有分析師追蹤）&#x27; : r.err));
+      return;
+    }
+    const byYear = {};
+    r.data.data.forEach(function (x) { byYear[x.financialYear] = x; });
+    let got = 0;
+    [[T.y, &#x27;今年&#x27;], [T.y + 1, &#x27;明年&#x27;], [T.y + 2, &#x27;後年&#x27;]].forEach(function (pair) {
+      const x = byYear[pair[0]];
+      if (!x) return;
+      got++;
+      epsRows.push([T.serial, c, nameOf_(info, c), pair[0], pair[1],
+        num_(x.feMedian), num_(x.feMean), num_(x.feHigh), num_(x.feLow),
+        num_(x.numEst), num_(x.feUp), num_(x.feDown),
+        x.rateDate ? serialFromStr_(x.rateDate) : &#x27;&#x27;,
+        &#x27;鉅亨網轉載 FactSet 共識預估&#x27;,
+        &#x27;FactSet 彙整 &#x27; + (x.numEst || &#x27;?&#x27;) + &#x27; 位分析師的預估，主要值為中位數；FactSet 不公布個別券商&#x27;]);
+    });
+    if (!got) msgs.push(c + &#x27; 預估EPS：沒有今年到後年的預估（可能沒有分析師追蹤）&#x27;);
+  });
+  upsertDailyLog_(N.twEps, epsRows, T.serial);
+
+  // 3. 股價（26 週還原漲幅）
+  progress_(&#x27;抓股價…&#x27;);
+  const px = twPrices_(codes, T, info, msgs);
+  const pxRows = codes.map(function (c) {
+    const p = px[c] || {};
+    return [c, nameOf_(info, c), p.lastDate || &#x27;&#x27;, p.lastClose || &#x27;&#x27;, p.baseDate || &#x27;&#x27;, p.baseClose || &#x27;&#x27;, p.factor || &#x27;&#x27;,
+      p.src || &#x27;抓取失敗&#x27;, stamp];
+  });
+  writeSnapshot_(N.twPx, pxRows, 9);
+
+  return { n: codes.length, msgs: msgs };
+}
+
+/**
+ * 公開資訊觀測站每月營收彙總表。每個月份抓 4 頁：上市／上櫃 × 國內／國外（KY）公司。
+ * 每頁有「當月營收」與「去年當月營收」，所以抓第 k 個月也同時得到第 k+12 個月。
+ * 最近兩個月每天都重抓（月初會陸續公布、偶有更正）；更早的月份只補缺的，抓過就記下來不再抓。
+ */
+function mopsRevenue_(codes, T, stamp, info, msgs) {
+  const have = existingRevenue_();              // code -&gt; {serial: true}
+  const checked = {};                           // code -&gt; {serial: true} 已查過（含查無資料）
+  codes.forEach(function (c) {
+    checked[c] = {};
+    (prop_(&#x27;REVCHK_&#x27; + c) || &#x27;&#x27;).split(&#x27;,&#x27;).forEach(function (s) { if (s) checked[c][s] = true; });
+  });
+  const monthOf = function (k) { const d = new Date(Date.UTC(T.y, T.m - 1 - k, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 }; };
+  const serOf = function (k) { const p = monthOf(k); return serial_(p.y, p.m, 1); };
+  const needs = function (k) {
+    const s = serOf(k);
+    return codes.some(function (c) { return !(have[c] &amp;&amp; have[c][s]) &amp;&amp; !checked[c][s]; });
+  };
+
+  // 決定要抓哪些月份
+  const pages = [1, 2];
+  const covered = {};   // 第 1、2 月頁面的去年同月欄不一定有（公司還沒公布當月），所以 13、14 月也照常判斷要不要抓
+  for (let k = 3; k &lt;= REV_MONTHS &amp;&amp; pages.length &lt; MAX_MOPS_PAGES; k++) {
+    if (covered[k] || !needs(k)) continue;
+    pages.push(k);
+    covered[k] = true; covered[k + 12] = true;
+  }
+
+  const files = [];
+  pages.forEach(function (k) {
+    const p = monthOf(k);
+    [&#x27;sii&#x27;, &#x27;otc&#x27;].forEach(function (mk) {
+      [0, 1].forEach(function (f) {
+        files.push({ k: k, mk: mk, url: MOPS + mk + &#x27;/t21sc03_&#x27; + (p.y - 1911) + &#x27;_&#x27; + p.m + &#x27;_&#x27; + f + &#x27;.html&#x27; });
+      });
+    });
+  });
+  const res = fetchAll_(files.map(function (f) { return f.url; }), { &#x27;User-Agent&#x27;: UA }, { charset: &#x27;Big5&#x27; });
+
+  const want = {}; codes.forEach(function (c) { want[c] = true; });
+  const direct = {};     // code|serial -&gt; value（當月欄）
+  const lastYear = {};   // code|serial -&gt; value（去年同月欄）
+  const okPages = {};    // k -&gt; 抓到的檔案數
+  const seen = {};       // code|k -&gt; 這檔有出現在第 k 個月的頁面
+  let failCount = 0, firstErr = &#x27;&#x27;;
+  files.forEach(function (f, i) {
+    const r = res[i];
+    if (!r.ok) { failCount++; firstErr = firstErr || r.err; return; }
+    okPages[f.k] = (okPages[f.k] || 0) + 1;
+    const re = /&lt;td align=center&gt;\s*([0-9A-Z]{4,6})\s*&lt;\/td&gt;\s*&lt;td align=left&gt;([^&lt;]*)&lt;\/td&gt;\s*&lt;td nowrap&gt;\s*([-\d,.]+)\s*&lt;\/td&gt;\s*&lt;td nowrap&gt;\s*([-\d,.]+)\s*&lt;\/td&gt;\s*&lt;td nowrap&gt;\s*([-\d,.]+)\s*&lt;\/td&gt;/g;
+    let m;
+    while ((m = re.exec(r.text)) !== null) {
+      const c = m[1];
+      if (!want[c]) continue;
+      if (!info[c]) info[c] = { name: m[2].trim(), market: f.mk };
+      seen[c + &#x27;|&#x27; + f.k] = true;
+      const cur = toNum_(m[3]), ly = toNum_(m[5]);
+      if (cur !== &#x27;&#x27;) direct[c + &#x27;|&#x27; + serOf(f.k)] = cur;
+      if (ly !== &#x27;&#x27;) lastYear[c + &#x27;|&#x27; + serOf(f.k + 12)] = ly;
+    }
+  });
+  if (failCount) msgs.push(&#x27;公開資訊觀測站：&#x27; + failCount + &#x27;/&#x27; + files.length + &#x27; 個頁面抓取失敗（&#x27; + firstErr + &#x27;）&#x27;);
+
+  const rows = [];
+  const gotLatest = {};
+  codes.forEach(function (c) {
+    const done = checked[c];
+    pages.forEach(function (k) {
+      if (okPages[k] !== 4) return;           // 這個月份沒抓齊，不記為已查過
+      [k, k + 12].forEach(function (kk) {
+        if (kk &gt; REV_MONTHS) return;
+        const s = serOf(kk), key = c + &#x27;|&#x27; + s;
+        const v = direct[key] !== undefined ? direct[key] : lastYear[key];
+        if (v !== undefined) {
+          rows.push([c, s, v, &#x27;公開資訊觀測站 每月營收彙總表&#x27;, stamp]);
+          gotLatest[c] = true;
+        }
+        // 最近兩個月不記，每天都重抓；去年同月欄只有這檔出現在該頁時才算查過
+        if (kk &gt; 2 &amp;&amp; (kk === k || seen[c + &#x27;|&#x27; + k])) done[s] = true;
+      });
+    });
+    const keep = Object.keys(done).filter(function (s) { return Number(s) &gt;= serOf(REV_MONTHS); });
+    setProp_(&#x27;REVCHK_&#x27; + c, keep.join(&#x27;,&#x27;));
+    if (!info[c] &amp;&amp; okPages[1] === 4) msgs.push(c + &#x27; 月營收：公開資訊觀測站上市／上櫃名單查無此代號（興櫃或代號有誤？）&#x27;);
+  });
+  const backfill = pages.filter(function (k) { return k &gt; 2; }).length;
+  if (backfill) msgs.push(&#x27;補抓歷史月營收：&#x27; + backfill + &#x27; 個月份頁面（只有第一次或新增股票時會補）&#x27;);
+  return { rows: rows, gotLatest: gotLatest };
+}
+
+function existingRevenue_() {
+  const s = sh_(N.twRev);
+  const last = s.getLastRow();
+  const have = {};
+  if (last &lt; 2) return have;
+  s.getRange(2, 1, last - 1, 3).getValues().forEach(function (r) {
+    if (r[0] === &#x27;&#x27; || r[2] === &#x27;&#x27;) return;
+    const c = String(r[0]);
+    (have[c] = have[c] || {})[toSerial_(r[1])] = true;
+  });
+  return have;
+}
+
+/** 證交所（上市）與櫃買中心（上櫃）OpenAPI：只有最新一個月 */
+function openApiRevenue_(codes, stamp, info, msgs) {
+  const res = fetchAll_([
+    &#x27;https://openapi.twse.com.tw/v1/opendata/t187ap05_L&#x27;,
+    &#x27;https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O&#x27;
+  ], { &#x27;User-Agent&#x27;: UA, &#x27;Accept&#x27;: &#x27;application/json&#x27; }, { json: true });
+  const map = {};
+  res.forEach(function (r, k) {
+    if (!r.ok || !Array.isArray(r.data)) { msgs.push((k ? &#x27;櫃買中心&#x27; : &#x27;證交所&#x27;) + &#x27; OpenAPI 月營收：&#x27; + (r.err || &#x27;格式不符&#x27;)); return; }
+    r.data.forEach(function (x) { map[String(x[&#x27;公司代號&#x27;]).trim()] = { x: x, mk: k ? &#x27;otc&#x27; : &#x27;sii&#x27;, src: k ? &#x27;櫃買中心 OpenAPI&#x27; : &#x27;證交所 OpenAPI&#x27; }; });
+  });
+  const out = [];
+  codes.forEach(function (c) {
+    const hit = map[c];
+    if (!hit) { msgs.push(c + &#x27; 月營收：公開資訊觀測站與 OpenAPI 都查不到&#x27;); return; }
+    const x = hit.x;
+    if (!info[c]) info[c] = { name: String(x[&#x27;公司名稱&#x27;] || &#x27;&#x27;).trim(), market: hit.mk };
+    const ym = String(x[&#x27;資料年月&#x27;]);
+    const y = parseInt(ym.slice(0, -2), 10) + 1911, m = parseInt(ym.slice(-2), 10);
+    const v = Number(x[&#x27;營業收入-當月營收&#x27;]);
+    if (!(y &gt; 2000 &amp;&amp; m &gt;= 1 &amp;&amp; m &lt;= 12 &amp;&amp; isFinite(v))) { msgs.push(c + &#x27; 月營收（OpenAPI）：格式無法辨識&#x27;); return; }
+    out.push([c, serial_(y, m, 1), v, hit.src, stamp]);
+    msgs.push(c + &#x27; 月營收改用 OpenAPI 補上 &#x27; + y + &#x27;-&#x27; + m + &#x27;（只有最新一個月）&#x27;);
+  });
+  return out;
+}
+
+/** 股價：先用 Yahoo 還原收盤價，失敗的再用 FinMind 收盤價＋除權息自行還原 */
+function twPrices_(codes, T, info, msgs) {
+  const out = {};
+  const yRes = fetchAll_(codes.map(function (c) {
+    const sfx = info[c] &amp;&amp; info[c].market === &#x27;otc&#x27; ? &#x27;.TWO&#x27; : &#x27;.TW&#x27;;
+    return &#x27;https://query1.finance.yahoo.com/v8/finance/chart/&#x27; + encodeURIComponent(c + sfx) + &#x27;?range=1y&amp;interval=1d&#x27;;
+  }), { &#x27;User-Agent&#x27;: UA, &#x27;Accept&#x27;: &#x27;application/json&#x27; }, { json: true });
+  const failed = [];
+  codes.forEach(function (c, i) {
+    try {
+      const r = yRes[i];
+      if (!r.ok) throw new Error(r.err);
+      const q = r.data.chart.result[0];
+      const ts = q.timestamp || [], cl = q.indicators.quote[0].close || [], adj = (q.indicators.adjclose &amp;&amp; q.indicators.adjclose[0].adjclose) || [];
+      const pts = [];
+      ts.forEach(function (t, j) {
+        if (cl[j] &gt; 0 &amp;&amp; adj[j] &gt; 0) pts.push({ date: Utilities.formatDate(new Date(t * 1000), TZ, &#x27;yyyy-MM-dd&#x27;), close: cl[j], adj: adj[j] });
+      });
+      const p = pickBase_(pts);
+      out[c] = {
+        lastDate: serialFromStr_(p.last.date), lastClose: round_(p.last.close, 2),
+        baseDate: serialFromStr_(p.base.date), baseClose: round_(p.base.close, 2),
+        factor: (p.last.adj / p.base.adj) * (p.base.close / p.last.close), src: &#x27;Yahoo Finance（還原股價）&#x27;
+      };
+    } catch (e) { failed.push(c); }
+  });
+  if (!failed.length) return out;
+
+  const fm = finmind_(failed.reduce(function (a, c) {
+    const id = encodeURIComponent(c), st = shiftDays_(T, -210);
+    a.push(&#x27;dataset=TaiwanStockPrice&amp;data_id=&#x27; + id + &#x27;&amp;start_date=&#x27; + st);
+    a.push(&#x27;dataset=TaiwanStockDividendResult&amp;data_id=&#x27; + id + &#x27;&amp;start_date=&#x27; + st);
+    return a;
+  }, []));
+  failed.forEach(function (c, i) {
+    const P = fm[2 * i], D = fm[2 * i + 1];
+    try {
+      if (!P.ok) throw new Error(P.err);
+      const pts = (P.data.data || []).filter(function (x) { return x.close &gt; 0; })
+        .sort(function (a, b) { return a.date &lt; b.date ? -1 : 1; });
+      const p = pickBase_(pts);
+      let f = 1;
+      if (D.ok &amp;&amp; Array.isArray(D.data.data)) {
+        D.data.data.forEach(function (d) {
+          if (d.date &gt; p.base.date &amp;&amp; d.date &lt;= p.last.date &amp;&amp; d.before_price &gt; 0 &amp;&amp; d.after_price &gt; 0) f *= d.before_price / d.after_price;
+        });
+      } else msgs.push(c + &#x27; 除權息資料：&#x27; + D.err + &#x27;（漲幅未還原）&#x27;);
+      out[c] = {
+        lastDate: serialFromStr_(p.last.date), lastClose: p.last.close,
+        baseDate: serialFromStr_(p.base.date), baseClose: p.base.close, factor: f, src: &#x27;FinMind（股價）&#x27;
+      };
+    } catch (e) { msgs.push(c + &#x27; 股價：Yahoo 與 FinMind 都抓不到（&#x27; + e.message + &#x27;）&#x27;); }
+  });
+  return out;
+}
+
+/** 從依日期排序的股價中，找最新一天與 26 週（182 天）前最後一個交易日 */
+function pickBase_(pts) {
+  if (!pts.length) throw new Error(&#x27;沒有股價資料&#x27;);
+  const last = pts[pts.length - 1];
+  const target = shiftDays_(parse_(last.date), -182);
+  let base = null;
+  pts.forEach(function (x) { if (x.date &lt;= target) base = x; });
+  if (!base) throw new Error(&#x27;股價資料不足 26 週&#x27;);
+  return { last: last, base: base };
+}
+
+/** 呼叫 FinMind；一旦遇到次數上限或封鎖，就不再呼叫剩下的，避免越擋越久 */
+function finmind_(queries) {
+  const h = { &#x27;User-Agent&#x27;: UA };
+  const t = prop_(&#x27;FINMIND_TOKEN&#x27;);
+  if (t) h[&#x27;Authorization&#x27;] = &#x27;Bearer &#x27; + t;
+  const out = [];
+  let blocked = &#x27;&#x27;;
+  for (let i = 0; i &lt; queries.length; i += 6) {
+    const part = queries.slice(i, i + 6);
+    if (blocked) { part.forEach(function () { out.push({ ok: false, err: blocked }); }); continue; }
+    fetchAll_(part.map(function (q) { return FM + &#x27;?&#x27; + q; }), h, { json: true }).forEach(function (r) {
+      if (!r.ok &amp;&amp; (r.code === 402 || r.code === 403)) blocked = &#x27;FinMind &#x27; + (r.code === 402 ? &#x27;已達次數上限&#x27; : &#x27;暫時封鎖此 IP&#x27;);
+      out.push(r);
+    });
+  }
+  return out;
+}
+
+/* ---------------- 美股 ---------------- */
+
+function runUS_() {
+  const codes = codes_(N.usHold);
+  const msgs = [];
+  if (!codes.length) return { n: 0, msgs: [&#x27;美股持股沒有代號，略過。&#x27;] };
+  const T = today_();
+  const SAH = { &#x27;User-Agent&#x27;: UA, &#x27;Accept&#x27;: &#x27;text/html&#x27; };
+  const saUrl = function (c) { return &#x27;https://stockanalysis.com/stocks/&#x27; + encodeURIComponent(c.toLowerCase()) + &#x27;/forecast/&#x27;; };
+  const labels = [&#x27;本會計年度&#x27;, &#x27;下一會計年度&#x27;, &#x27;再下一會計年度&#x27;, &#x27;第四個會計年度&#x27;];
+  const names = existingNames_(N.usHold);
+  const rows = [];
+  const pending = {};
+  codes.forEach(function (c) { pending[c] = []; });
+
+  // 1. StockAnalysis.com（S&amp;P Global 共識）：先用第一檔試探
+  //   （Nasdaq 已不使用：從 Google 伺服器連過去不會回應，會一直等到 6 分鐘上限）
+  progress_(&#x27;試探 StockAnalysis…&#x27;);
+  const sRes = probeThenFetch_(&#x27;STOCKANALYSIS&#x27;, &#x27;StockAnalysis&#x27;, codes.map(saUrl), SAH, {}, T, msgs);
+  codes.forEach(function (c, i) {
+    if (!sRes) { pending[c].push(&#x27;StockAnalysis 暫停使用&#x27;); return; }
+    const r = sRes[i];
+    const sa = r.ok ? parseStockAnalysis_(r.text) : null;
+    if (!sa) { pending[c].push(&#x27;StockAnalysis &#x27; + (r.ok ? &#x27;頁面格式不符&#x27; : r.err)); return; }
+    if (sa.name &amp;&amp; !names[c]) names[c] = sa.name;
+    sa.rows.forEach(function (x, k) {
+      rows.push([T.serial, c, &#x27;&#x27;, x.y, labels[k], x.eps, &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;, x.n, &#x27;&#x27;, &#x27;&#x27;, &#x27;&#x27;,
+        &#x27;StockAnalysis.com（S&amp;P Global 共識預估）&#x27;, x.end]);
+    });
+    delete pending[c];
+  });
+
+  // 2. Alpha Vantage（需金鑰，免費每天 25 次）
+  let left = Object.keys(pending);
+  const avKey = prop_(&#x27;ALPHAVANTAGE_KEY&#x27;);
+  if (left.length &amp;&amp; avKey) progress_(&#x27;改用 Alpha Vantage…&#x27;);
+  const noKey = [];
+  left.forEach(function (c) {
+    if (!avKey) { noKey.push(c); return; }
+    if (elapsed_() &gt; 280000) { msgs.push(c + &#x27; 預估EPS 抓不到：時間不夠，下次再補&#x27;); return; }
+    const av = alphaVantage_(c, avKey, T);
+    if (av.err) { msgs.push(c + &#x27; 預估EPS 抓不到：&#x27; + pending[c].join(&#x27;；&#x27;) + &#x27;；Alpha Vantage &#x27; + av.err); return; }
+    av.rows.forEach(function (x, k) {
+      rows.push([T.serial, c, &#x27;&#x27;, x.y, labels[k], x.avg, x.avg, x.high, x.low, x.n, x.up, x.down, &#x27;&#x27;,
+        &#x27;Alpha Vantage（共識預估）&#x27;, x.end]);
+    });
+    delete pending[c];
+  });
+  if (noKey.length) {
+    msgs.push(noKey.length + &#x27; 檔預估EPS 抓不到（&#x27; + noKey.join(&#x27;、&#x27;) + &#x27;）：&#x27; + pending[noKey[0]].join(&#x27;；&#x27;) +
+      &#x27;。請到 alphavantage.co 免費申請金鑰，在選單「設定 API 金鑰」填入當備援&#x27;);
+  }
+
+  // 3. 名稱：還沒有名稱的，用 Yahoo 報價資料補（台股股價已證實 Google 伺服器連得到 Yahoo）
+  const noName = codes.filter(function (c) { return !names[c]; });
+  if (noName.length &amp;&amp; elapsed_() &lt; 290000) {
+    progress_(&#x27;補公司名稱…&#x27;);
+    const yRes = fetchAll_(noName.map(function (c) {
+      return &#x27;https://query1.finance.yahoo.com/v8/finance/chart/&#x27; + encodeURIComponent(c.replace(&#x27;.&#x27;, &#x27;-&#x27;)) + &#x27;?range=1d&amp;interval=1d&#x27;;
+    }), { &#x27;User-Agent&#x27;: UA, &#x27;Accept&#x27;: &#x27;application/json&#x27; }, { json: true });
+    noName.forEach(function (c, i) {
+      try {
+        const m = yRes[i].data.chart.result[0].meta;
+        if (m.longName || m.shortName) names[c] = m.longName || m.shortName;
+      } catch (e) { /* 沒名稱不影響 */ }
+    });
+  }
+
+  rows.forEach(function (r) { r[2] = names[r[1]] || &#x27;&#x27;; });
+  writeNames_(N.usHold, Object.keys(names).reduce(function (o, c) { o[c] = { name: names[c] }; return o; }, {}));
+  upsertDailyLog_(N.usEps, rows, T.serial);
+  const used = {};
+  rows.forEach(function (r) { used[r[13]] = (used[r[13]] || {}); used[r[13]][r[1]] = true; });
+  msgs.unshift(&#x27;來源：&#x27; + (Object.keys(used).map(function (k) { return k + &#x27; &#x27; + Object.keys(used[k]).length + &#x27; 檔&#x27;; }).join(&#x27;、&#x27;) || &#x27;全部失敗&#x27;));
+  return { n: codes.length, msgs: msgs };
+}
+
+/**
+ * 先用第一個網址試探來源。Apps Script 沒辦法設定連線逾時，遇到不回應的網站會一直等到 6 分鐘上限，
+ * 所以「試探前」先記下暫停 7 天，試探成功才取消。這樣就算這次被卡死中斷，下次也會自動跳過，
+ * 一個不回應的網站最多浪費一次執行。試探成功才抓其餘網址。
+ */
+function probeThenFetch_(key, label, urls, headers, opts, T, msgs) {
+  const until = Number(prop_(&#x27;BAD_&#x27; + key) || 0);
+  if (until &gt; T.serial) {
+    msgs.push(label + &#x27; 先前從 Google 伺服器連不上或卡住，暫停使用到 &#x27; + dateStr_(until) + &#x27;（可在選單「重新試探美股來源」提早恢復）&#x27;);
+    return null;
+  }
+  setProp_(&#x27;BAD_&#x27; + key, String(T.serial + 7));
+  const t0 = Date.now();
+  const first = fetchAll_([urls[0]], headers, opts)[0];
+  const sec = Math.round((Date.now() - t0) / 1000);
+  if (!first.ok &amp;&amp; (!first.code || first.code === 403 || first.code === 429 || first.code &gt;= 500)) {
+    msgs.push(label + &#x27; 從 Google 伺服器連不上（&#x27; + first.err + &#x27;，等了 &#x27; + sec + &#x27; 秒），7 天內先不用&#x27;);
+    return null;
+  }
+  setProp_(&#x27;BAD_&#x27; + key, null);
+  return [first].concat(urls.length &gt; 1 ? fetchAll_(urls.slice(1), headers, opts) : []);
+}
+
+/** 清除「暫停使用」的紀錄，下次更新會重新試探 StockAnalysis */
+function resetSources() {
+  setProp_(&#x27;BAD_STOCKANALYSIS&#x27;, null);
+  setProp_(&#x27;BAD_NASDAQ&#x27;, null);
+  toast_(&#x27;已清除，下次更新美股會重新試探 StockAnalysis。&#x27;);
+}
+
+/** 從 StockAnalysis 預估頁取出本年度與下年度 EPS 共識 */
+function parseStockAnalysis_(html) {
+  const st = /epsNext:\{last:([-\d.e]+|null),this:([-\d.e]+|null)[^}]*\},epsThis:\{last:([-\d.e]+|null),this:([-\d.e]+|null)/.exec(html);
+  const dates = /annual:\{[^]*?dates:\[([^\]]*)\]/.exec(html);
+  const ld = /lastDate:(\d+)/.exec(html);
+  if (!st || !dates || !ld) return null;
+  const ds = dates[1].split(&#x27;,&#x27;).map(function (s) { return s.replace(/&quot;/g, &#x27;&#x27;); });
+  const an = /analysts:\[([^\]]*)\]/.exec(html);
+  const cnt = an ? an[1].split(&#x27;,&#x27;) : [];
+  const L = Number(ld[1]);
+  const out = [];
+  [[st[4], L + 1], [st[2], L + 2]].forEach(function (p) {
+    const eps = num_(p[0] === &#x27;null&#x27; ? &#x27;&#x27; : p[0]);
+    const end = ds[p[1]];
+    if (eps === &#x27;&#x27; || !end) return;
+    const n = num_((cnt[p[1]] || &#x27;&#x27;).replace(/&quot;/g, &#x27;&#x27;));
+    out.push({ y: parseInt(end.slice(0, 4), 10), end: end, eps: round_(eps, 4), n: n });
+  });
+  const nm = /&lt;title&gt;([^&lt;(]+)\(/.exec(html);
+  return out.length ? { rows: out, name: nm ? nm[1].replace(/&amp;amp;/g, &#x27;&amp;&#x27;).trim() : &#x27;&#x27; } : null;
+}
+
+function alphaVantage_(c, key, T) {
+  Utilities.sleep(1200);
+  const r = fetchAll_([&#x27;https://www.alphavantage.co/query?function=EARNINGS_ESTIMATES&amp;symbol=&#x27; + encodeURIComponent(c) + &#x27;&amp;apikey=&#x27; + encodeURIComponent(key)], { &#x27;User-Agent&#x27;: UA }, { json: true })[0];
+  if (!r.ok) return { err: r.err };
+  if (!r.data || !Array.isArray(r.data.estimates)) return { err: JSON.stringify(r.data || {}).slice(0, 150) };
+  const out = r.data.estimates
+    .filter(function (e) { return e.horizon === &#x27;fiscal year&#x27; &amp;&amp; e.date &gt;= T.str; })
+    .sort(function (a, b) { return a.date &lt; b.date ? -1 : 1; })
+    .slice(0, 4)
+    .map(function (e) {
+      return {
+        y: parseInt(e.date.slice(0, 4), 10), end: e.date,
+        avg: num_(e.eps_estimate_average), high: num_(e.eps_estimate_high), low: num_(e.eps_estimate_low),
+        n: num_(e.eps_estimate_analyst_count),
+        up: num_(e.eps_estimate_revision_up_trailing_30_days), down: num_(e.eps_estimate_revision_down_trailing_30_days)
+      };
+    });
+  return out.length ? { rows: out } : { err: &#x27;沒有年度預估&#x27; };
+}
+
+/* ---------------- 寫入試算表 ---------------- */
+
+/** 月營收：同一檔同一月份只留一筆，新資料覆蓋舊資料 */
+function upsertRevenue_(rows) {
+  if (!rows.length) return;
+  const s = sh_(N.twRev);
+  const last = s.getLastRow();
+  const map = {};
+  if (last &gt;= 2) {
+    s.getRange(2, 1, last - 1, 5).getValues().forEach(function (r) {
+      if (r[0] === &#x27;&#x27;) return;
+      const k = String(r[0]) + &#x27;|&#x27; + toSerial_(r[1]);
+      map[k] = [String(r[0]), toSerial_(r[1]), r[2], r[3], r[4]];
+    });
+  }
+  rows.forEach(function (r) { map[r[0] + &#x27;|&#x27; + r[1]] = r; });
+  const all = Object.keys(map).map(function (k) { return map[k]; })
+    .sort(function (a, b) { return a[0] &lt; b[0] ? -1 : a[0] &gt; b[0] ? 1 : b[1] - a[1]; });
+  ensureRows_(s, all.length + 1);
+  s.getRange(2, 1, all.length, 1).setNumberFormat(&#x27;@&#x27;);
+  if (last &gt;= 2) s.getRange(2, 1, last - 1, 5).clearContent();
+  s.getRange(2, 1, all.length, 5).setValues(all);
+}
+
+/** 每日紀錄：同一天、同一檔、同一年度只留一筆（重跑會覆蓋當天那筆） */
+function upsertDailyLog_(name, rows, todaySerial) {
+  if (!rows.length) return;
+  const s = sh_(name);
+  const W = rows[0].length;
+  const last = s.getLastRow();
+  const idx = {};
+  if (last &gt;= 2) {
+    const n = Math.min(last - 1, 600);
+    const start = last - n + 1;
+    s.getRange(start, 1, n, 4).getValues().forEach(function (r, j) {
+      if (toSerial_(r[0]) === todaySerial) idx[String(r[1]) + &#x27;|&#x27; + r[3]] = start + j;
+    });
+  }
+  const append = [];
+  rows.forEach(function (r) {
+    const k = r[1] + &#x27;|&#x27; + r[3];
+    if (idx[k]) s.getRange(idx[k], 1, 1, W).setValues([r]);
+    else append.push(r);
+  });
+  if (append.length) {
+    const st = s.getLastRow() + 1;
+    ensureRows_(s, st + append.length - 1);
+    s.getRange(st, 2, append.length, 1).setNumberFormat(&#x27;@&#x27;);
+    s.getRange(st, 1, append.length, W).setValues(append);
+  }
+}
+
+/** 快照表：整張覆蓋成目前持股 */
+function writeSnapshot_(name, rows, W) {
+  const s = sh_(name);
+  const last = s.getLastRow();
+  if (last &gt;= 2) s.getRange(2, 1, last - 1, W).clearContent();
+  if (!rows.length) return;
+  ensureRows_(s, rows.length + 1);
+  s.getRange(2, 1, rows.length, 1).setNumberFormat(&#x27;@&#x27;);
+  s.getRange(2, 1, rows.length, W).setValues(rows);
+}
+
+/** 把抓到的名稱寫回持股表 B 欄（抓不到的不動） */
+function writeNames_(name, info) {
+  const s = sh_(name);
+  const last = Math.min(s.getLastRow(), MAX_STOCKS + 1);
+  if (last &lt; 2) return;
+  const v = s.getRange(2, 1, last - 1, 2).getDisplayValues();
+  const out = v.map(function (r) {
+    const c = String(r[0]).trim().toUpperCase();
+    return [(info[c] &amp;&amp; info[c].name) || (c ? r[1] : &#x27;&#x27;)];
+  });
+  s.getRange(2, 2, out.length, 1).setValues(out);
+}
+
+function existingNames_(name) {
+  const s = sh_(name);
+  const last = Math.min(s.getLastRow(), MAX_STOCKS + 1);
+  const out = {};
+  if (last &lt; 2) return out;
+  s.getRange(2, 1, last - 1, 2).getDisplayValues().forEach(function (r) {
+    const c = String(r[0]).trim().toUpperCase();
+    if (c &amp;&amp; r[1]) out[c] = r[1];
+  });
+  return out;
+}
+
+/** 寫一列執行紀錄；給 row 就覆寫那一列。回傳列號 */
+function log_(scope, n, msgs, row) {
+  const s = sh_(N.log);
+  const fails = msgs.filter(function (m) { return !/改用|補抓|執行中|^來源：|先不用|暫停使用到|執行鎖暫時出錯/.test(m); }).length;
+  const text = msgs.length ? msgs.join(&#x27;\n&#x27;) : &#x27;全部成功&#x27;;
+  const r = row || s.getLastRow() + 1;
+  ensureRows_(s, r);
+  s.getRange(r, 1, 1, 5).setValues([[nowStr_(), scope, n, fails, text.slice(0, 45000)]]);
+  SpreadsheetApp.flush();
+  return r;
+}
+
+/* ---------------- 共用工具 ---------------- */
+
+function toast_(msg) {
+  try { SpreadsheetApp.getActive().toast(msg, &#x27;持股資料&#x27;, 8); } catch (e) { /* 排程執行時沒有畫面 */ }
+}
+
+function sh_(name) {
+  const s = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!s) throw new Error(&#x27;找不到工作表：&#x27; + name);
+  return s;
+}
+
+function ensureRows_(s, n) {
+  const max = s.getMaxRows();
+  if (n &gt; max) s.insertRowsAfter(max, n - max + 200);
+}
+
+function cfg_(label, dflt) {
+  const v = sh_(N.cfg).getRange(&#x27;A2:B20&#x27;).getValues();
+  for (let i = 0; i &lt; v.length; i++) {
+    if (String(v[i][0]).indexOf(label) === 0) return v[i][1] === &#x27;&#x27; ? dflt : v[i][1];
+  }
+  return dflt;
+}
+
+function codes_(name) {
+  const s = sh_(name);
+  const last = Math.min(s.getLastRow(), MAX_STOCKS + 1);
+  if (last &lt; 2) return [];
+  const seen = {};
+  return s.getRange(2, 1, last - 1, 1).getDisplayValues()
+    .map(function (r) { return String(r[0]).trim().toUpperCase(); })
+    .filter(function (c) { if (!c || seen[c]) return false; seen[c] = true; return true; });
+}
+
+function nameOf_(info, c) { return (info[c] &amp;&amp; info[c].name) || &#x27;&#x27;; }
+
+/**
+ * 分批平行抓取。opts.json 解析 JSON；opts.charset 指定編碼（公開資訊觀測站是 Big5）。
+ * 只有 429／5xx 會再試一次；連線逾時、402、403、404 不重試，避免拖垮 6 分鐘上限。
+ */
+function fetchAll_(urls, headers, opts) {
+  opts = opts || {};
+  const out = [];
+  const CH = 8;
+  for (let i = 0; i &lt; urls.length; i += CH) {
+    const part = urls.slice(i, i + CH);
+    let res;
+    try {
+      res = UrlFetchApp.fetchAll(part.map(function (u) { return { url: u, muteHttpExceptions: true, headers: headers }; }));
+    } catch (e) {
+      res = part.map(function () { return { error: String(e &amp;&amp; e.message || e) }; });
+    }
+    res.forEach(function (r, j) {
+      let o = parseResp_(r, opts);
+      if (!o.ok &amp;&amp; (o.code === 429 || o.code &gt;= 500)) {
+        Utilities.sleep(1500);
+        try { o = parseResp_(UrlFetchApp.fetch(part[j], { muteHttpExceptions: true, headers: headers }), opts); }
+        catch (e) { o = { ok: false, err: &#x27;連線失敗：&#x27; + String(e &amp;&amp; e.message || e).slice(0, 100) }; }
+      }
+      out.push(o);
+    });
+    if (i + CH &lt; urls.length) Utilities.sleep(300);
+  }
+  return out;
+}
+
+function parseResp_(r, opts) {
+  if (!r || r.error) return { ok: false, err: &#x27;連線失敗&#x27; + (r &amp;&amp; r.error ? &#x27;：&#x27; + r.error.slice(0, 100) : &#x27;&#x27;) };
+  const code = r.getResponseCode();
+  const t = opts.charset ? r.getContentText(opts.charset) : r.getContentText();
+  if (code !== 200) return { ok: false, code: code, err: &#x27;HTTP &#x27; + code + &#x27; &#x27; + t.slice(0, 100).replace(/\s+/g, &#x27; &#x27;) };
+  if (!opts.json) return { ok: true, code: code, text: t };
+  try {
+    const d = JSON.parse(t);
+    if (d &amp;&amp; d.status !== undefined &amp;&amp; d.status !== 200 &amp;&amp; d.msg) return { ok: false, code: d.status, err: &#x27;FinMind：&#x27; + d.msg };
+    return { ok: true, code: code, data: d };
+  } catch (e) {
+    return { ok: false, code: code, err: &#x27;回應不是 JSON：&#x27; + t.slice(0, 100).replace(/\s+/g, &#x27; &#x27;) };
+  }
+}
+
+/**
+ * 程式設定（金鑰、已查過的月份、暫停的來源）。Google 內部儲存偶爾逾時，
+ * 讀取時重試一次，仍失敗就當作沒有設定；寫入失敗只略過，不影響這次更新。
+ */
+let PROPS_ = null;
+function prop_(k) {
+  if (!PROPS_) {
+    for (let i = 0; i &lt; 2 &amp;&amp; !PROPS_; i++) {
+      try { PROPS_ = PropertiesService.getScriptProperties().getProperties(); }
+      catch (e) { Utilities.sleep(1500); }
+    }
+    if (!PROPS_) PROPS_ = {};
+  }
+  return PROPS_[k] || null;
+}
+function setProp_(k, v) {
+  prop_(k);
+  try {
+    const p = PropertiesService.getScriptProperties();
+    if (v === null) { p.deleteProperty(k); delete PROPS_[k]; }
+    else { p.setProperty(k, v); PROPS_[k] = v; }
+  } catch (e) { /* 寫不進去就下次再記 */ }
+}
+
+function elapsed_() { return Date.now() - START_; }
+
+function num_(v) {
+  if (v === null || v === undefined || v === &#x27;&#x27;) return &#x27;&#x27;;
+  const n = Number(v);
+  return isFinite(n) ? n : &#x27;&#x27;;
+}
+function toNum_(s) { return num_(String(s).replace(/,/g, &#x27;&#x27;).trim() === &#x27;-&#x27; ? &#x27;&#x27; : String(s).replace(/,/g, &#x27;&#x27;).trim()); }
+function round_(v, d) { const p = Math.pow(10, d); return Math.round(v * p) / p; }
+
+/* 日期：試算表日期序號（1899-12-30 為 0），避免時區造成差一天 */
+function serial_(y, m, d) { return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000; }
+function serialFromStr_(s) { const p = parse_(String(s).slice(0, 10)); return serial_(p.y, p.m, p.d); }
+function parse_(s) { const a = s.split(&#x27;-&#x27;).map(Number); return { y: a[0], m: a[1], d: a[2] }; }
+function today_() {
+  const s = Utilities.formatDate(new Date(), TZ, &#x27;yyyy-MM-dd&#x27;);
+  const p = parse_(s);
+  return { y: p.y, m: p.m, d: p.d, str: s, serial: serial_(p.y, p.m, p.d) };
+}
+function shiftDays_(p, days) {
+  return Utilities.formatDate(new Date(Date.UTC(p.y, p.m - 1, p.d) + days * 86400000), &#x27;UTC&#x27;, &#x27;yyyy-MM-dd&#x27;);
+}
+function monthSameDay_(p, k) {
+  return Utilities.formatDate(new Date(Date.UTC(p.y, p.m - 1 + k, p.d)), &#x27;UTC&#x27;, &#x27;yyyy-MM-dd&#x27;);
+}
+function toSerial_(v) {
+  if (v instanceof Date) {
+    return serialFromStr_(Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), &#x27;yyyy-MM-dd&#x27;));
+  }
+  return Number(v);
+}
+function dateStr_(serial) {
+  return Utilities.formatDate(new Date(Date.UTC(1899, 11, 30) + serial * 86400000), &#x27;UTC&#x27;, &#x27;yyyy-MM-dd&#x27;);
+}
+function nowStr_() { return Utilities.formatDate(new Date(), TZ, &#x27;yyyy-MM-dd HH:mm&#x27;); }
+</pre>
+</div>
+</details>
 
 <p class="foot">本頁為投資教育用途，提示詞與 AI 的回答都不構成任何買賣建議；歷史數據不代表未來報酬。</p>
 </div>
@@ -209,6 +1112,7 @@ document.getElementById('list').addEventListener('click',e=>{const q=e.target.cl
 function apply(){try{localStorage.setItem('stock',inp.value)}catch(e){}const open=[...document.querySelectorAll('#list details')].map(d=>d.open);render();document.querySelectorAll('#list details').forEach((d,i)=>d.open=open[i])}
 inp.addEventListener('input',()=>{apply();document.getElementById('done').textContent=''});
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();apply();inp.blur();const s=inp.value.trim();document.getElementById('done').textContent=s?'✓ 已帶入「'+s+'」，請往下複製提示詞':'請先輸入股票名稱或代號';});
+document.getElementById('gscopy').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();copy(document.getElementById('gs').textContent,e.currentTarget,'複製程式碼','已複製 ✓ 回 Apps Script 貼上')});
 render();
 </script>
 </body>
