@@ -36,6 +36,8 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--code);border:1px
 .fill{background:var(--gold2);color:#13233A;border-radius:4px;padding:0 3px;font-weight:700}
 .blank{background:#F6D7D2;color:#7A2A1E;border-radius:4px;padding:0 3px;font-weight:700}
 .btn{display:block;width:100%;margin:0 0 12px;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);cursor:pointer}
+.qc{font-size:14px;font-weight:700;padding:5px 14px;border:0;border-radius:999px;background:var(--gold2);color:#13233A;cursor:pointer;white-space:nowrap}
+.qc.ok{background:var(--teal);color:#fff}
 .btn.ok{background:var(--teal);color:#fff}
 ol,ul{padding-left:22px;margin:6px 0}
 li{margin:4px 0}
@@ -193,16 +195,17 @@ function render(){
  let out='',g='';
  P.forEach((x,i)=>{
   if(x.g!==g){g=x.g;out+='<h2>'+g+'</h2>'}
-  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開以複製提示詞 ▾</span><span class="o2">收合 ▴</span></span><span class="tag">'+x.tag+'</span></summary><div class="body"><button class="btn" data-i="'+i+'">複製這段提示詞</button><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
+  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開以複製提示詞 ▾</span><span class="o2">收合 ▴</span></span><button class="qc" type="button" data-i="'+i+'">複製提示詞</button><span class="tag">'+x.tag+'</span></summary><div class="body"><button class="btn" data-i="'+i+'">複製這段提示詞</button><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
  });
  document.getElementById('list').innerHTML=out;
 }
-function copy(t,b){
- const done=()=>{b.textContent='已複製，貼到 AI 即可';b.classList.add('ok');setTimeout(()=>{b.textContent='複製這段提示詞';b.classList.remove('ok')},2000)};
+function copy(t,b,l0,l1){
+ l0=l0||'複製這段提示詞';l1=l1||'已複製，貼到 AI 即可';
+ const done=()=>{b.textContent=l1;b.classList.add('ok');setTimeout(()=>{b.textContent=l0;b.classList.remove('ok')},2000)};
  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,()=>fb(t,done))}else fb(t,done);
 }
 function fb(t,done){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){alert('請長按提示詞手動複製')}a.remove()}
-document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.btn');if(b)copy(text(P[b.dataset.i].p),b)});
+document.getElementById('list').addEventListener('click',e=>{const q=e.target.closest('.qc');if(q){e.preventDefault();e.stopPropagation();copy(text(P[q.dataset.i].p),q,'複製提示詞','已複製 ✓');return}const b=e.target.closest('.btn');if(b)copy(text(P[b.dataset.i].p),b)});
 function apply(){try{localStorage.setItem('stock',inp.value)}catch(e){}const open=[...document.querySelectorAll('#list details')].map(d=>d.open);render();document.querySelectorAll('#list details').forEach((d,i)=>d.open=open[i])}
 inp.addEventListener('input',()=>{apply();document.getElementById('done').textContent=''});
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();apply();inp.blur();const s=inp.value.trim();document.getElementById('done').textContent=s?'✓ 已帶入「'+s+'」，請往下點開提示詞複製':'請先輸入股票名稱或代號';});
