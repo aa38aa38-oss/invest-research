@@ -55,7 +55,7 @@ for a,c,why in trades:
     rows+=f'<tr{" style=\"background:#F3E6C8\"" if big else ""}><td>{w("%d/%02d"%a)}</td><td>{w("12/07" if why=="持有中" else "%d/%02d"%c)}</td><td style="text-align:right"{cl}>{w(sg(r,0)+"%")}</td><td style="text-align:right">{w(sg(ir,0)+"%")}</td><td>{w(why)}</td></tr>'
 write('m-rule',f'''<section id="m-rule">
 <p class="eye">奇鋐 ｜ 右側規則</p>
-<h2>兩大段不是事後挑的：規則先定好，2020 年起照做</h2>
+<h2>奇鋐右側回測：2020 年起照規則做，共 6 筆交易</h2>
 <div class="row">
 <div class="card" style="flex:0.85;padding:24px 30px"><p class="tag">每月底檢查</p><p class="txt" style="font-size:calc(28px * var(--f))"><b>買進：</b>三個條件同時成立<br>① 近 3 月營收合計創 24 個月新高<br>② EPS 預估比 6 個月前上修 ≥ 3%<br>③ 股價比 6 個月前高<br><b>賣出：</b>營收連 2 個月減速，或預估比 6 個月前下修超過 10%</p></div>
 <div style="flex:1.15">
@@ -65,9 +65,9 @@ write('m-rule',f'''<section id="m-rule">
 </table>
 </div>
 </div>
-<div class="key"><p class="txt"><span class="b">結果：</span>6 筆交易，4 筆賺、2 筆賠；全部接起來是 {tot:.1f} 倍，同期大盤 {it:.1f} 倍。「兩大段」就是其中報酬最大的兩筆（底色）。</p></div>
+<div class="key"><p class="txt"><span class="b">結果：</span>6 筆交易，4 筆賺、2 筆賠；全部接起來是 {tot:.1f} 倍，同期大盤 {it:.1f} 倍。底色是報酬最大的兩段。</p></div>
 <p class="src">月底還原收盤價；同期大盤＝含息報酬指數。預估在 1～6 月看今年、7～12 月看明年。最後一筆以 2026/12/07 計。教學舉例，非買賣建議。</p>
-<aside>約 2 分鐘。前一頁的兩大段是怎麼來的？不是看著圖挑的，而是把選股章節的規則，從 2020 年起每個月底機械式地套用在奇鋐上。買進要三個條件同時成立；賣出看營收是否連續 2 個月減速，或預估大幅下修。結果一共 6 筆交易，4 賺 2 賠，其中兩筆特別大，就是圖上的兩大段。下一頁說明「營收減速」到底是什麼意思。</aside>
+<aside>約 2 分鐘。前一頁的兩大段是怎麼來的？把選股章節的規則，從 2020 年起每個月底套用在奇鋐上。買進要三個條件同時成立；賣出看營收是否連續 2 個月減速，或預估大幅下修。結果一共 6 筆交易，4 賺 2 賠，其中兩筆特別大，就是圖上的兩大段。下一頁說明「營收減速」到底是什麼意思。</aside>
 </section>
 ''')
 
