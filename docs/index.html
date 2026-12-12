@@ -60,7 +60,7 @@ kbd{font-family:inherit;font-size:14px;background:var(--code);border:1px solid v
 <label for="stock">股票名稱與代號</label>
 <form id="f" class="inrow" autocomplete="off"><input id="stock" placeholder="例如：聯發科 2454" enterkeyhint="done"><button class="go" type="submit">確認</button></form>
 <div class="done" id="done"></div>
-<div class="hint">輸入後按「確認」或 Enter，下面所有提示詞會帶入這檔股票。<span class="blank">紅底</span>的地方要自己改。</div>
+<div class="hint">輸入後按「確認」或 Enter，下面所有提示詞會帶入這檔股票。<span class="blank">紅底</span>的地方要換成你自己的數字或文字（括號一起刪掉）。</div>
 </div>
 
 <details class="box warn" open>
@@ -1049,12 +1049,12 @@ p:`請以產業分析師的角度，上網查詢 {股票} 最新的年報、法�
 最後：這家公司是否適合當「長期核心持股」？分別列出支持與反對的理由。不要給買賣建議。`},
 {g:'質化分析',no:'5',t:'左側護欄檢查：下跌時理由還在嗎？',tag:'左側・護欄',
 w:'核心持股下跌、想加碼之前先檢查。營收和 EPS 預估都沒壞才考慮加碼；兩項都壞就不加。',
-p:`{股票} 的股價從近 12 個月高點下跌了約 [＿＿]%。請上網查最新資料，判斷這次下跌是「市場殺估值」還是「基本面轉壞」：
+p:`{股票} 的股價從近 12 個月高點下跌了約 [填跌幅，例：25]%。請上網查最新資料，判斷這次下跌是「市場殺估值」還是「基本面轉壞」：
 
 1. 最近 3 個月月營收合計的年增率，是否仍 ≥ 0？
 2. 分析師對今年、明年 EPS 的預估，跟 6 個月前相比是上修還是下修？幅度多少？
 3. 下跌期間有什麼新聞或公司公告？是公司自己的問題，還是整體市場或產業？
-4. 我當初看好的理由是：[＿＿＿＿]。這個理由現在還成立嗎？
+4. 我當初看好的理由是：[填你買進時寫下的理由，例：AI 伺服器需求帶動營收成長]。這個理由現在還成立嗎？
 
 輸出格式：
 | 檢查項目 | 結果與理由 | 數據與日期 | 來源 |
@@ -1093,7 +1093,7 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const inp=document.getElementById('stock');
 try{inp.value=localStorage.getItem('stock')||''}catch(e){}
 function text(p){const s=inp.value.trim()||'（股票名稱與代號）';return p.replace(/\{股票\}/g,s).replace(/\{日期\}/g,today())}
-function html(p){const s=esc(inp.value.trim()||'（股票名稱與代號）');return esc(p).replace(/\{股票\}/g,'<span class="fill">'+s+'</span>').replace(/\{日期\}/g,'<span class="fill">'+today()+'</span>').replace(/\[＿+\]/g,m=>'<span class="blank">'+m+'</span>')}
+function html(p){const s=esc(inp.value.trim()||'（股票名稱與代號）');return esc(p).replace(/\{股票\}/g,'<span class="fill">'+s+'</span>').replace(/\{日期\}/g,'<span class="fill">'+today()+'</span>').replace(/\[(?:＿+|填[^\]]*)\]/g,m=>'<span class="blank">'+m+'</span>')}
 function render(){
  let out='',g='';
  P.forEach((x,i)=>{
