@@ -195,7 +195,7 @@ function render(){
  let out='',g='';
  P.forEach((x,i)=>{
   if(x.g!==g){g=x.g;out+='<h2>'+g+'</h2>'}
-  out+='<details'+(i===0?' open':'')+'><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開看提示詞 ▾</span><span class="o2">收合 ▴</span></span><button class="qc" type="button" data-i="'+i+'">複製提示詞</button><span class="tag">'+x.tag+'</span></summary><div class="body"><button class="btn" data-i="'+i+'">複製這段提示詞</button><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
+  out+='<details><summary><span class="no">'+x.no+'</span><span>'+x.t+'</span><span class="open"><span class="o1">點開看提示詞 ▾</span><span class="o2">收合 ▴</span></span><button class="qc" type="button" data-i="'+i+'">複製提示詞</button><span class="tag">'+x.tag+'</span></summary><div class="body"><p class="when">'+x.w+'</p><pre id="p'+i+'">'+html(x.p)+'</pre></div></details>';
  });
  document.getElementById('list').innerHTML=out;
 }
