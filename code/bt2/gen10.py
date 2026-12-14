@@ -1,5 +1,6 @@
 import sys,math,json
 B='/tmp/claude-0/-home-user/becc7bb4-7eef-5785-9e07-b41c18ca0d6a/scratchpad/'
+_skip=lambda *a:None  # q-lead 已刪除；q-est-ex 改為手寫 HTML（共識拆解版）
 src=open(B+'charts/gen5.py').read(); exec(src[:src.index("write('d-mtk'")])
 GRAY='#9AA3AF'
 def legend(items,x,y):
@@ -72,7 +73,7 @@ p1=(PU[t_(2022,10),k]/PU[t_(2022,1),k]-1)*100; e1_=(ttm(t_(2022,10),k)/ttm(t_(20
 p2=(PU[t_(2024,4),k]/PU[t_(2023,5),k]-1)*100; e2_=(ttm(t_(2024,4),k)/ttm(t_(2023,5),k)-1)*100
 print('lead',p1,e1_,p2,e2_)
 sg=lambda v:('+' if v>=0 else '−')+f'{abs(v):.0f}'
-write('q-lead',f'''<section id="q-lead">
+_skip('q-lead',f'''<section id="q-lead">
 <p class="eye">量化分析 ｜ 股價會先反應</p>
 <h2>台積電：短期股價跑在 EPS 前面，所以要看「預估 EPS」</h2>
 {svg2}
@@ -128,7 +129,7 @@ row('② 毛利率',f'{gp/rev*100:.1f}%','33%','Q3 33.9%，水冷占比提高')+
 row('③ 營益率',f'{oi/rev*100:.1f}%',f'33% − 費用 5% ＝ 28%',f'費用率 {ox/rev*100:.1f}%')+\
 row('④ 稅後歸母',f'稅 {TAXR*100:.0f}%、歸母 {PAR*100:.0f}%','照前三季',f'業外很小（{nop/rev*100:.1f}%），略過')+\
 row('⑤ ÷ 股數',f'{sh:.2f} 億股',f'<b>EPS {E27:.0f} 元</b>',f'共識 {cons:.2f} 元',True)+'</table>'
-write('q-est-ex',f'''<section id="q-est-ex">
+_skip('q-est-ex',f'''<section id="q-est-ex">
 <p class="eye">量化分析 ｜ 預估 EPS 範例</p>
 <h2>自己算一次：奇鋐 2027 年 EPS</h2>
 {tbl}
