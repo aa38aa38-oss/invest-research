@@ -23,21 +23,28 @@ for v,l in ((1,'1 倍'),(3,'3 倍'),(10,'10 倍')):
 for i,t in enumerate(ts):
     if ym[t][1]==1 and ym[t][0]%2==0: b.append(T_(X(i),BOT+40,str(ym[t][0]),26,SOFT,'middle'))
 b.append(f'<line x1="{L}" y1="{BOT}" x2="{R}" y2="{BOT}" stroke="{NAVY}" stroke-width="3"/>')
+ia,ib=ts.index(t_(2023,5)),ts.index(t_(2024,4)); xa,xb=X(ia),X(ib)
+b.append(f'<rect x="{xa:.0f}" y="{TOP}" width="{xb-xa:.0f}" height="{BOT-TOP}" fill="{GOLD}" opacity="0.28"/>')
+b.append(f'<rect x="{xa:.0f}" y="{TOP}" width="{xb-xa:.0f}" height="{BOT-TOP}" fill="none" stroke="{GOLDD}" stroke-width="3" stroke-dasharray="8 6"/>')
+b.append(T_((xa+xb)/2,TOP-12,'A',34,GOLDD,'middle',700))
+b.append(T_(xb+12,Y(ep[ib])+56,'EPS 先降 −18%',28,TEAL,'start',700))
+b.append(T_(xa-14,Y(pa[ia])-46,'股價先漲 +42%',28,NAVY,'end',700))
 b.append(poly([(X(i),Y(v)) for i,v in enumerate(ep)],TEAL,6)); b.append(poly([(X(i),Y(v)) for i,v in enumerate(pa)],NAVY,5))
 b.append(T_(R+14,Y(pa[-1])+10,f'股價 {pa[-1]:.1f} 倍',28,NAVY,'start',700)); b.append(T_(R+14,Y(ep[-1])+10,f'EPS {ep[-1]:.1f} 倍',28,TEAL,'start',700))
 svg1=f'<svg viewBox="0 0 {W} {H}" width="100%" style="display:block">{"".join(b)}</svg>'
+eA=(ttm(t_(2024,4),k)/ttm(t_(2023,5),k)-1)*100; pA=(PU[t_(2024,4),k]/PU[t_(2023,5),k]-1)*100; sgA=lambda v:('+' if v>=0 else '−')+f'{abs(v):.0f}'
 e0,e1=ttm(t0,k),ttm(tl,k); pe0,pe1=PU[t0,k]/e0,PU[tl,k]/e1
 print('long',pa[-1],ep[-1],e0,e1,pe0,pe1,PU[t0,k],PU[tl,k])
 write('q-long',f'''<section id="q-long">
 <p class="eye">量化分析 ｜ 為什麼看 EPS</p>
-<h2>長期來看，股價跟著 EPS 走：台積電 2017～2026</h2>
+<h2>台積電：股價長期跟著 EPS 走，但會先反映</h2>
 {svg1}
 <div class="row" style="margin-top:12px">
-<div class="key" style="flex:1;margin-top:0"><p class="txt" style="font-size:calc(28px * var(--f))"><span class="b">EPS：</span>近 4 季 {e0:.2f} → {e1:.2f} 元，{ep[-1]:.1f} 倍。</p></div>
-<div class="key" style="flex:1;margin-top:0"><p class="txt" style="font-size:calc(28px * var(--f))"><span class="b">差距：</span>股價含配息，本益比也從 {pe0:.0f} 倍升到 {pe1:.0f} 倍。</p></div>
+<div class="key" style="flex:1;margin-top:0"><p class="txt" style="font-size:calc(28px * var(--f))"><span class="b">長期：</span>EPS {ep[-1]:.1f} 倍，股價 {pa[-1]:.1f} 倍。</p></div>
+<div class="key" style="flex:1;margin-top:0"><p class="txt" style="font-size:calc(28px * var(--f))"><span class="b" style="color:{GOLDD}">A 區間：</span>EPS {sgA(eA)}%，股價先 {sgA(pA)}%。</p></div>
 </div>
-<p class="src">2017/11＝1 倍，對數刻度。股價為月底還原收盤價（含息），最後一點 2026/12/07；EPS 為當時已公布的近 4 季合計。本益比＝未還原股價 ÷ 近 4 季 EPS。教學舉例，非買賣建議。</p>
-<aside>約 2 分鐘。為什麼量化分析的核心是 EPS？看台積電近 9 年：近 4 季 EPS 從 {e0:.1f} 元成長到 {e1:.1f} 元，約 {ep[-1]:.0f} 倍；股價（含配息）也大致沿著 EPS 往上走。中間差距有兩個來源：還原股價包含配息，以及市場給的本益比從 {pe0:.0f} 倍提高到 {pe1:.0f} 倍。長期而言，股價的方向由 EPS 決定。但下一頁會看到，短期股價會跑在 EPS 前面。</aside>
+<p class="src">2017/11＝1 倍，對數刻度。股價為月底還原收盤價（含息）；A 區間＝2023/05～2024/04，漲跌用未還原股價。股價多於 EPS 的部分，來自配息與本益比 {pe0:.0f} → {pe1:.0f} 倍，最後一點 2026/12/07；EPS 為當時已公布的近 4 季合計。本益比＝未還原股價 ÷ 近 4 季 EPS。教學舉例，非買賣建議。</p>
+<aside>約 2 分鐘。為什麼量化分析的核心是 EPS？看台積電近 9 年：近 4 季 EPS 從 {e0:.1f} 元成長到 {e1:.1f} 元，約 {ep[-1]:.0f} 倍；股價（含配息）也大致沿著 EPS 往上走。中間差距有兩個來源：還原股價包含配息，以及市場給的本益比從 {pe0:.0f} 倍提高到 {pe1:.0f} 倍。長期而言，股價的方向由 EPS 決定。但看金色的 A 區間：2023 年 5 月到 2024 年 4 月，近 4 季 EPS 因為景氣下滑反而減少約 18%，股價卻先漲了約 42%，市場已經在反映 2024 年之後的 AI 需求；EPS 要到 2024 年下半年才跟上。股價看的是未來，所以接下來要看的是「預估 EPS」。</aside>
 </section>
 ''')
 # ---------- q-lead: TSMC 2021/06..2024/06 ----------
@@ -67,7 +74,7 @@ print('lead',p1,e1_,p2,e2_)
 sg=lambda v:('+' if v>=0 else '−')+f'{abs(v):.0f}'
 write('q-lead',f'''<section id="q-lead">
 <p class="eye">量化分析 ｜ 股價會先反應</p>
-<h2>短期來看，股價跑在 EPS 前面：所以要看「預估 EPS」</h2>
+<h2>台積電：短期股價跑在 EPS 前面，所以要看「預估 EPS」</h2>
 {svg2}
 <div class="row" style="margin-top:12px">
 <div class="key" style="flex:1;margin-top:0"><p class="txt" style="font-size:calc(28px * var(--f))"><span class="b" style="color:{RED}">2022/01～10：</span>EPS {sg(e1_)}%，股價卻 {sg(p1)}%。</p></div>
